@@ -1,0 +1,430 @@
+# Raw Option Candle Data Health Validation Guide
+
+This document contains SQL queries to validate the health and integrity of the `raw_option_candles` dataset after historical data collection.
+
+---
+
+# 1. Basic Table Validation
+
+## Total Records
+
+```sql
+SELECT COUNT(*)
+FROM raw_option_candles;
+```
+
+Expected
+
+- Returns the total number of records collected.
+
+---
+
+## View Sample Records
+
+```sql
+SELECT *
+FROM raw_option_candles
+LIMIT 100;
+```
+
+Expected
+
+- Verify that all columns contain valid data.
+- Check timestamps, strike, option type, IV, OI, etc.
+
+---
+
+# 2. Trading Day Record Count
+
+Count records available for every trading day.
+
+```sql
+SELECT
+    DATE(timestamp) AS trade_date,
+    COUNT(*) AS total_rows
+FROM raw_option_candles
+GROUP BY DATE(timestamp)
+ORDER BY trade_date;
+```
+
+Purpose
+
+- Verify daily collection.
+- Detect missing or abnormal trading days.
+
+---
+
+# 3. Find Days That Are Not Standard
+
+A normal trading day generally contains
+
+- 375 CALL candles
+- 375 PUT candles
+
+Total
+
+```
+750 Rows
+```
+
+Find abnormal days.
+
+```sql
+SELECT
+    DATE(timestamp) AS trade_date,
+    COUNT(*) AS total_rows
+FROM raw_option_candles
+GROUP BY DATE(timestamp)
+HAVING COUNT(*) <> 750
+ORDER BY trade_date;
+```
+
+Purpose
+
+Detect
+
+- Missing candles
+- Extra candles
+- Partial trading sessions
+
+---
+
+# 4. Distribution of Daily Records
+
+See how many days contain each record count.
+
+```sql
+SELECT
+    cnt AS rows_per_day,
+    COUNT(*) AS number_of_days
+FROM (
+    SELECT
+        DATE(timestamp) AS trade_date,
+        COUNT(*) AS cnt
+    FROM raw_option_candles
+    GROUP BY DATE(timestamp)
+) t
+GROUP BY cnt
+ORDER BY cnt;
+```
+
+Example
+
+| Rows | Days |
+|------|-----:|
+|742|1|
+|748|2|
+|749|9|
+|750|970|
+|751|80|
+|752|417|
+
+Purpose
+
+Quickly understand dataset consistency.
+
+---
+
+# 5. Verify CALL vs PUT Count
+
+```sql
+SELECT
+    option_type,
+    COUNT(*) AS candles
+FROM raw_option_candles
+WHERE DATE(timestamp)='2025-02-28'
+GROUP BY option_type;
+```
+
+Expected
+
+```
+CALL 375
+PUT 375
+```
+
+or
+
+```
+CALL 376
+PUT 376
+```
+
+---
+
+# 6. Check Trading Session Time
+
+```sql
+SELECT
+    option_type,
+    MIN(timestamp),
+    MAX(timestamp),
+    COUNT(*)
+FROM raw_option_candles
+WHERE DATE(timestamp)='2025-02-28'
+GROUP BY option_type;
+```
+
+Expected
+
+Usually
+
+```
+09:15
+
+↓
+
+15:29
+```
+
+Some Dhan historical days may end at
+
+```
+15:30
+```
+
+---
+
+# 7. Detect Duplicate Records
+
+```sql
+SELECT
+    timestamp,
+    strike,
+    option_type,
+    COUNT(*)
+FROM raw_option_candles
+GROUP BY
+    timestamp,
+    strike,
+    option_type
+HAVING COUNT(*) > 1;
+```
+
+Expected
+
+```
+No rows
+```
+
+---
+
+# 8. Verify Strike Distribution
+
+Useful for ATM Rolling Option data.
+
+```sql
+SELECT
+    strike,
+    option_type,
+    COUNT(*) AS candles
+FROM raw_option_candles
+WHERE DATE(timestamp)='2025-02-28'
+GROUP BY
+    strike,
+    option_type
+ORDER BY
+    strike,
+    option_type;
+```
+
+Purpose
+
+Verify how ATM changed during the trading day.
+
+---
+
+# 9. View Full Timeline
+
+```sql
+SELECT
+    timestamp,
+    strike,
+    option_type,
+    underlying_close
+FROM raw_option_candles
+WHERE DATE(timestamp)='2025-02-28'
+ORDER BY
+    timestamp,
+    option_type;
+```
+
+Purpose
+
+Inspect
+
+- Strike changes
+- Timeline
+- Missing minutes
+
+---
+
+# 10. Check Multiple Strikes In Same Minute
+
+```sql
+SELECT
+    timestamp,
+    option_type,
+    COUNT(DISTINCT strike) AS strike_count,
+    STRING_AGG(strike::text, ', ' ORDER BY strike) AS strikes
+FROM raw_option_candles
+WHERE DATE(timestamp)='2025-02-28'
+GROUP BY
+    timestamp,
+    option_type
+HAVING COUNT(DISTINCT strike) > 1
+ORDER BY timestamp;
+```
+
+Expected
+
+```
+No rows
+```
+
+Meaning
+
+Only one ATM strike exists for every option type in every minute.
+
+---
+
+# 11. Verify Session Start and End Time
+
+```sql
+SELECT
+    MIN(timestamp),
+    MAX(timestamp)
+FROM raw_option_candles
+WHERE DATE(timestamp)='2025-02-28';
+```
+
+Purpose
+
+Check whether the day ends at
+
+```
+15:29
+```
+
+or
+
+```
+15:30
+```
+
+---
+
+# 12. Check Last Few Minutes
+
+```sql
+SELECT
+    timestamp,
+    COUNT(*)
+FROM raw_option_candles
+WHERE DATE(timestamp)='2025-02-28'
+GROUP BY timestamp
+ORDER BY timestamp DESC
+LIMIT 5;
+```
+
+Purpose
+
+Verify
+
+- Final candle
+- Extra 15:30 candle
+
+---
+
+# 13. Find All Days Ending at 15:30
+
+```sql
+SELECT DISTINCT
+    DATE(timestamp) AS trade_date,
+    EXTRACT(HOUR FROM MAX(timestamp)) AS hour,
+    EXTRACT(MINUTE FROM MAX(timestamp)) AS minute
+FROM raw_option_candles
+GROUP BY DATE(timestamp)
+HAVING COUNT(*) = 752
+ORDER BY trade_date;
+```
+
+Purpose
+
+Identify trading days where Dhan returned a
+
+```
+15:30
+```
+
+closing candle.
+
+---
+
+# 14. Validate Underlying Candle Table
+
+## Total Records
+
+```sql
+SELECT COUNT(*)
+FROM raw_underlying_candles;
+```
+
+---
+
+## View Sample
+
+```sql
+SELECT *
+FROM raw_underlying_candles
+LIMIT 100;
+```
+
+---
+
+# 15. Validate Market Symbols
+
+## View NIFTY
+
+```sql
+SELECT *
+FROM market_symbols
+WHERE symbol='NIFTY';
+```
+
+---
+
+## View All Symbols
+
+```sql
+SELECT *
+FROM market_symbols;
+```
+
+---
+
+# Dataset Health Checklist
+
+| Validation | Expected Result |
+|------------|-----------------|
+| Total records | Reasonable for selected period |
+| Duplicate records | None |
+| Duplicate timestamps | None |
+| CALL & PUT count | Nearly equal |
+| Trading session | 09:15–15:29 or 09:15–15:30 |
+| Missing days | Only weekends/holidays |
+| Distribution | Majority of days around 750 rows |
+| Strike timeline | Smooth ATM transitions |
+| Multiple strikes in same minute | None |
+| 15:30 candles | Expected on some Dhan historical sessions |
+
+---
+
+# Notes
+
+- Dhan Rolling Option historical data may return a **15:30** closing candle on some trading days. This results in:
+  - **376 CALL candles**
+  - **376 PUT candles**
+  - **752 total rows**
+- This appears to be a characteristic of the historical data returned by Dhan rather than a collector issue.
+- Do **not** remove or modify these records during collection. Preserve the data exactly as returned by the API so the raw dataset remains faithful to the source.

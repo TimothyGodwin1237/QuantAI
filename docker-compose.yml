@@ -1,0 +1,21 @@
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+
+    container_name: trading-timescaledb
+
+    restart: unless-stopped
+
+    ports:
+      - "5432:5432"
+
+    environment:
+      POSTGRES_DB: trading_market_data
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root
+
+    volumes:
+      - trading_market_data_volume:/var/lib/postgresql/data
+
+volumes:
+  trading_market_data_volume:
