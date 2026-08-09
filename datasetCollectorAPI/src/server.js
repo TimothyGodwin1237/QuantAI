@@ -19,8 +19,8 @@ async function startServer() {
 
     // 1. Database Connection & Sync
     await testConnection();
-    await sequelize.sync({ alter: true });
-    console.log('[Database] Sequelize models synchronized with PostgreSQL (alter mode — new columns added).');
+    await sequelize.sync();
+    console.log('[Database] Sequelize models synchronized with PostgreSQL.');
     await ensureHypertables();
 
 

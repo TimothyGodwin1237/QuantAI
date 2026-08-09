@@ -205,7 +205,7 @@ const handleStartCollection = async (ws, payload) => {
  * For every chunk: execute CALL -> insert DB -> broadcast WS -> execute PUT -> insert DB -> broadcast WS
  */
 const handleStartOptionCollection = async (ws, payload) => {
-  const { symbol = 'NIFTY', securityId = '13', expiryFlag = 'WEEK', expiryCode = 1, fromdate, todate, fromDate, toDate } = payload;
+  const { symbol = 'NIFTY', securityId = '13', expiryFlag = 'WEEK', expiryCode = 1, fromdate, todate, fromDate, toDate, strikeRange = 0 } = payload;
   const targetToken = String(securityId || '13').trim();
   const startStr = fromDate || fromdate;
   const endStr = toDate || todate;
@@ -218,11 +218,26 @@ const handleStartOptionCollection = async (ws, payload) => {
     return;
   }
 
+  const parsedStrikeRange = parseInt(strikeRange, 10);
+  if (isNaN(parsedStrikeRange) || parsedStrikeRange < 0 || parsedStrikeRange > 10) {
+    ws.send(JSON.stringify({
+      type: 'ERROR',
+      message: 'Validation Error: strikeRange must be an integer between 0 and 10.'
+    }));
+    return;
+  }
+
   const chunks = generate30DayChunks(startStr, endStr);
   const totalChunks = chunks.length;
-  const totalSteps = totalChunks * 2; // CALL and PUT for each chunk
+  const totalStrikes = (parsedStrikeRange * 2) + 1;
+  const totalCombinations = totalStrikes * 2;
+  const totalSteps = totalChunks * totalCombinations; // Strikes * CALL and PUT for each chunk
 
   console.log(`[OptionWS] Starting Option Collection for ${symbol} (${expiryFlag} ${expiryCode}). Total chunks: ${totalChunks}`);
+  console.log(`[OptionWS] Strike Range: ±${parsedStrikeRange}`);
+  console.log(`[OptionWS] Strike Count: ${totalStrikes}`);
+  console.log(`[OptionWS] Option Types: CALL, PUT`);
+  console.log(`[OptionWS] Total combinations per chunk: ${totalCombinations}`);
 
   ws.send(JSON.stringify({
     type: 'INIT',
@@ -235,7 +250,7 @@ const handleStartOptionCollection = async (ws, payload) => {
       totalSteps,
       fromdate: startStr,
       todate: endStr,
-      message: `Initialized DhanHQ Option rolling charts pipeline for ${symbol} (${expiryFlag} ExpiryCode:${expiryCode}). Total 30-day chunks: ${totalChunks}.`
+      message: `Initialized DhanHQ Option rolling charts pipeline for ${symbol} (${expiryFlag} ExpiryCode:${expiryCode}). Total 30-day chunks: ${totalChunks}. Strike Range: ±${parsedStrikeRange}`
     }
   }));
 
@@ -257,60 +272,20 @@ const handleStartOptionCollection = async (ws, payload) => {
 
     const chunk = chunks[i];
 
-    for (const optionType of ['CALL', 'PUT']) {
-      if (ws.readyState !== WebSocket.OPEN || ws.isCancelled) break;
+    for (let offset = -parsedStrikeRange; offset <= parsedStrikeRange; offset++) {
+      const strikeLabel = offset === 0 ? 'ATM' : offset > 0 ? `ATM+${offset}` : `ATM${offset}`;
 
-      currentStep++;
-      totalApiCalls++;
+      for (const optionType of ['CALL', 'PUT']) {
+        if (ws.readyState !== WebSocket.OPEN || ws.isCancelled) break;
 
-      const progressPercent = Math.round((currentStep / totalSteps) * 100);
+        currentStep++;
+        totalApiCalls++;
 
-      ws.send(JSON.stringify({
-        type: 'CHUNK_START',
-        data: {
-          chunkIndex: i + 1,
-          totalChunks,
-          currentStep,
-          totalSteps,
-          optionType,
-          expiryFlag,
-          expiryCode,
-          chunkLabel: chunk.label,
-          fromdate: chunk.fromDate,
-          todate: chunk.toDate,
-          progressPercent,
-          message: `Step ${currentStep}/${totalSteps} [Chunk ${i + 1}/${totalChunks} - ${optionType}]: Fetching DhanHQ rolling options (${chunk.fromDate} to ${chunk.toDate})...`
-        }
-      }));
-
-      try {
-        const candles = await fetchSingleChunkOptionCandles({
-          symbol,
-          securityId: targetToken,
-          expiryFlag,
-          expiryCode,
-          drvOptionType: optionType,
-          fromDate: chunk.fromDate,
-          toDate: chunk.toDate
-        });
-
-        let insertedCount = 0;
-        if (candles && candles.length > 0) {
-          const savedRecords = await optionRepository.bulkInsertOptionCandles(candles);
-          insertedCount = savedRecords.length;
-          totalFetched += candles.length;
-          totalInserted += insertedCount;
-        }
-
-        const elapsedMs = Date.now() - startTime;
-        const avgMsPerStep = elapsedMs / currentStep;
-        const remainingSteps = totalSteps - currentStep;
-        const estRemainingSec = Math.round((avgMsPerStep * remainingSteps) / 1000);
+        const progressPercent = Math.round((currentStep / totalSteps) * 100);
 
         ws.send(JSON.stringify({
-          type: 'PROGRESS',
+          type: 'CHUNK_START',
           data: {
-            status: 'RUNNING',
             chunkIndex: i + 1,
             totalChunks,
             currentStep,
@@ -318,36 +293,80 @@ const handleStartOptionCollection = async (ws, payload) => {
             optionType,
             expiryFlag,
             expiryCode,
+            strike: strikeLabel,
             chunkLabel: chunk.label,
-            chunkFetched: candles ? candles.length : 0,
-            chunkInserted: insertedCount,
-            totalFetched,
-            totalInserted,
-            totalApiCalls,
+            fromdate: chunk.fromDate,
+            todate: chunk.toDate,
             progressPercent,
-            estRemainingSec,
-            currentDate: chunk.toDate,
-            time: new Date().toLocaleTimeString(),
-            message: `Step ${currentStep}/${totalSteps} [Chunk ${i + 1}/${totalChunks} - ${optionType}]: Downloaded ${candles ? candles.length : 0} & Saved ${insertedCount} rows into DB.`
+            message: `Step ${currentStep}/${totalSteps} [Chunk ${i + 1}/${totalChunks} - ${strikeLabel} ${optionType}]: Fetching DhanHQ rolling options (${chunk.fromDate} to ${chunk.toDate})...`
           }
         }));
 
+        try {
+          console.log(`[OptionWS] Fetching ${optionType} ${strikeLabel} for chunk ${i + 1}`);
+          const candles = await fetchSingleChunkOptionCandles({
+            symbol,
+            securityId: targetToken,
+            expiryFlag,
+            expiryCode,
+            drvOptionType: optionType,
+            strike: strikeLabel,
+            fromDate: chunk.fromDate,
+            toDate: chunk.toDate
+          });
+
+          let insertedCount = 0;
+          let fetchedCount = 0;
+          if (candles && candles.length > 0) {
+            fetchedCount = candles.length;
+            const savedRecords = await optionRepository.bulkInsertOptionCandles(candles);
+            insertedCount = savedRecords.length;
+          }
+          totalFetched += fetchedCount;
+          totalInserted += insertedCount;
+
+        const elapsedMs = Date.now() - startTime;
+        const avgMsPerStep = elapsedMs / currentStep;
+        const remainingSteps = totalSteps - currentStep;
+        const estRemainingSec = Math.round((avgMsPerStep * remainingSteps) / 1000);
+
+          ws.send(JSON.stringify({
+            type: 'PROGRESS',
+            data: {
+              chunkIndex: i + 1,
+              totalChunks,
+              currentStep,
+              totalSteps,
+              optionType,
+              strike: strikeLabel,
+              totalFetched,
+              totalInserted,
+              totalApiCalls,
+              progressPercent,
+              estRemainingSec,
+              message: `Step ${currentStep}/${totalSteps} Success: Fetched ${fetchedCount}, Inserted ${insertedCount} ${strikeLabel} ${optionType} candles. Total DB Inserted: ${totalInserted.toLocaleString()}`
+            }
+          }));
+
+        } catch (err) {
+          console.error(`[OptionWS] Step ${currentStep} (${strikeLabel} ${optionType}) Error:`, err.message);
+          
+          ws.send(JSON.stringify({
+            type: 'CHUNK_ERROR',
+            data: {
+              chunkIndex: i + 1,
+              totalChunks,
+              currentStep,
+              totalSteps,
+              optionType,
+              error: err.message,
+              message: `Step ${currentStep}/${totalSteps} [${chunk.label} ${strikeLabel} ${optionType}] Warning: ${err.message}`
+            }
+          }));
+        }
+
         // Rate limit 300ms delay
         await new Promise((res) => setTimeout(res, 300));
-      } catch (err) {
-        console.error(`[OptionWS] Step ${currentStep}/${totalSteps} Chunk ${i + 1} (${optionType}) Error:`, err.message);
-        ws.send(JSON.stringify({
-          type: 'CHUNK_ERROR',
-          data: {
-            chunkIndex: i + 1,
-            totalChunks,
-            currentStep,
-            totalSteps,
-            optionType,
-            error: err.message,
-            message: `Step ${currentStep}/${totalSteps} [Chunk ${i + 1}/${totalChunks} - ${optionType}] Warning: ${err.message}`
-          }
-        }));
       }
     }
   }

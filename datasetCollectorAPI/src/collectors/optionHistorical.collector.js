@@ -88,6 +88,7 @@ const fetchSingleChunkOptionCandles = async ({
   expiryFlag = 'WEEK',
   expiryCode = 1,
   drvOptionType = 'CALL',
+  strike = 'ATM',
   fromDate,
   toDate,
   fromdate,
@@ -121,7 +122,7 @@ const fetchSingleChunkOptionCandles = async ({
     instrument: 'OPTIDX',
     expiryFlag: String(expiryFlag || 'WEEK').toUpperCase(),
     expiryCode: String(expiryCode || '1'),
-    strike: 'ATM',
+    strike: String(strike || 'ATM').toUpperCase(),
     drvOptionType: String(drvOptionType || 'CALL').toUpperCase(),
     requiredData: [
       'start_Time',
@@ -140,13 +141,9 @@ const fetchSingleChunkOptionCandles = async ({
     toDate: String(endDateStr).split(' ')[0]
   };
 
-  console.log(`[OptionCollector] Requesting DhanHQ /charts/rollingoption for ${symbol} (${requestBody.drvOptionType}, ExpiryCode: ${requestBody.expiryCode}, ${requestBody.fromDate} to ${requestBody.toDate})...`);
+  console.log(`[OptionCollector] Requesting DhanHQ /charts/rollingoption for ${symbol} (${requestBody.strike} ${requestBody.drvOptionType}, ExpiryCode: ${requestBody.expiryCode}, ${requestBody.fromDate} to ${requestBody.toDate})...`);
 
   const response = await dhanClient.post('/charts/rollingoption', requestBody);
-
-  console.log("RAW RESPONSE");
-  console.log(response.data.data?.ce?.volume?.slice(0, 20));
-  console.log(response.data.data?.pe?.volume?.slice(0, 20));
 
   const responseData = response.data || {};
   const nestedData = responseData.data || responseData;
@@ -159,7 +156,7 @@ const fetchSingleChunkOptionCandles = async ({
   const ceLen = nestedData.ce ? (nestedData.ce.timestamp || nestedData.ce.open || []).length : 0;
   const peLen = nestedData.pe ? (nestedData.pe.timestamp || nestedData.pe.open || []).length : 0;
   console.log(
-    `[OptionCollector][DEBUG] ${symbol} ${requestBody.drvOptionType} ${requestBody.fromDate}-${requestBody.toDate}` +
+    `[OptionCollector][DEBUG] ${symbol} ${requestBody.strike} ${requestBody.drvOptionType} ${requestBody.fromDate}-${requestBody.toDate}` +
     ` | topKeys=[${topKeys.join(',')}] nestedKeys=[${nestedKeys.join(',')}]` +
     ` | ce.ts=${ceLen} pe.ts=${peLen}`
   );

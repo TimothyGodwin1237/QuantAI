@@ -39,6 +39,7 @@ export const OptionCollectorPage = () => {
   const [selectedExpiryIndex, setSelectedExpiryIndex] = useState(0);
   const [fromDate, setFromDate] = useState(dayjs().subtract(30, 'days').format('YYYY-MM-DD'));
   const [toDate, setToDate] = useState(dayjs().format('YYYY-MM-DD'));
+  const [strikeRange, setStrikeRange] = useState(5);
 
   const [isFetching, setIsFetching] = useState(false);
   const [progressState, setProgressState] = useState({
@@ -71,6 +72,42 @@ export const OptionCollectorPage = () => {
     }
   }, [progressState.logs]);
 
+  // Dynamic Document Title based on status and visibility
+  useEffect(() => {
+    const updateTitle = () => {
+      const isCollecting = isFetching && progressState.status === 'DOWNLOADING';
+      const isHidden = document.hidden;
+      
+      let newTitle = 'QuantAI Data Collector';
+      
+      if (isHidden) {
+        if (isCollecting) {
+          newTitle = `[RUNNING BACKGROUND] ⏳ ${progressState.progress}%`;
+        } else {
+          newTitle = '⚠️ QuantAI - Idle (Come Back!)';
+        }
+      } else {
+        if (isCollecting) {
+          newTitle = `🟢 Collecting... [${progressState.progress}%]`;
+        } else if (progressState.status === 'COMPLETED') {
+          newTitle = `✅ Completed - QuantAI`;
+        } else if (progressState.status === 'FAILED') {
+          newTitle = `❌ Failed - QuantAI`;
+        }
+      }
+      
+      document.title = newTitle;
+    };
+
+    updateTitle(); // Update immediately on state change
+    
+    document.addEventListener('visibilitychange', updateTitle);
+    
+    return () => {
+      document.removeEventListener('visibilitychange', updateTitle);
+    };
+  }, [isFetching, progressState.progress, progressState.status]);
+
   const selectedIndexObj = GUARANTEED_MAJOR_INDICES.find(i => i.token === selectedSymbolToken) || GUARANTEED_MAJOR_INDICES[0];
   const selectedExpiryObj = EXPIRY_OPTIONS[selectedExpiryIndex] || EXPIRY_OPTIONS[0];
 
@@ -79,6 +116,7 @@ export const OptionCollectorPage = () => {
     setSelectedExpiryIndex(0);
     setFromDate(dayjs().subtract(30, 'days').format('YYYY-MM-DD'));
     setToDate(dayjs().format('YYYY-MM-DD'));
+    setStrikeRange(5);
     setProgressState({
       progress: 0,
       symbol: 'N/A',
@@ -87,6 +125,8 @@ export const OptionCollectorPage = () => {
       currentStep: 0,
       totalSteps: 0,
       activeOptionType: 'N/A',
+      activeStrike: 'N/A',
+      chunkDateRange: 'N/A',
       rowsReceived: 0,
       rowsInserted: 0,
       totalApiCalls: 0,
@@ -126,6 +166,7 @@ export const OptionCollectorPage = () => {
       expiryCode: selectedExpiryObj.expiryCode,
       fromdate: `${fromDate} 09:15`,
       todate: `${toDate} 15:30`,
+      strikeRange,
     };
 
     setIsFetching(true);
@@ -145,6 +186,8 @@ export const OptionCollectorPage = () => {
       currentStep: 0,
       totalSteps: 2,
       activeOptionType: 'INITIALIZING',
+      activeStrike: 'INITIALIZING',
+      chunkDateRange: 'INITIALIZING',
       rowsReceived: 0,
       rowsInserted: 0,
       totalApiCalls: 0,
@@ -176,6 +219,8 @@ export const OptionCollectorPage = () => {
           currentStep: data.currentStep,
           totalSteps: data.totalSteps,
           activeOptionType: data.optionType,
+          activeStrike: data.strike || 'N/A',
+          chunkDateRange: data.fromdate && data.todate ? `${data.fromdate} to ${data.todate}` : 'N/A',
           logs: [
             ...prev.logs,
             { time: getTime(), type: 'CHUNK', message: data.message },
@@ -191,6 +236,7 @@ export const OptionCollectorPage = () => {
           currentStep: data.currentStep,
           totalSteps: data.totalSteps,
           activeOptionType: data.optionType,
+          activeStrike: data.strike || prev.activeStrike,
           rowsReceived: data.totalFetched,
           rowsInserted: data.totalInserted,
           totalApiCalls: data.totalApiCalls,
@@ -363,7 +409,7 @@ export const OptionCollectorPage = () => {
           <h3 className="text-sm font-bold text-slate-200">Option Collection Controls</h3>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Index Dropdown */}
           <div>
             <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">
@@ -442,6 +488,29 @@ export const OptionCollectorPage = () => {
               />
             </div>
           </div>
+
+          {/* Strike Range Dropdown */}
+          <div>
+            <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1.5 flex justify-between">
+              <span>Strike Range</span>
+            </label>
+            <div className="relative flex items-center">
+              <Layers className="absolute left-3 w-4 h-4 text-emerald-400 pointer-events-none" />
+              <select
+                value={strikeRange}
+                onChange={(e) => setStrikeRange(parseInt(e.target.value, 10))}
+                className="w-full pl-10 pr-8 py-2 bg-[#181c27] text-slate-100 rounded-lg border border-[#2a2e39] focus:outline-none focus:border-[#2962ff] focus:ring-1 focus:ring-[#2962ff] text-sm font-medium transition-all appearance-none cursor-pointer"
+              >
+                {[...Array(11).keys()].map(num => (
+                  <option key={num} value={num} className="bg-[#131722]">
+                    {num} {num === 0 ? '(ATM only)' : `(±${num}, ${num * 2 + 1} strikes)`}
+                  </option>
+                ))}
+              </select>
+              <div className="absolute right-3 pointer-events-none text-slate-400 text-xs">▼</div>
+            </div>
+            <p className="text-[10px] text-slate-500 mt-1">Select ±N strikes around ATM</p>
+          </div>
         </div>
 
         {/* Informational Note */}
@@ -517,7 +586,7 @@ export const OptionCollectorPage = () => {
         </div>
 
         {/* Progress Metrics Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-3">
           <div className="p-3 bg-[#181c27] rounded-lg border border-[#2a2e39]">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Current Chunk</span>
             <span className="text-base font-extrabold text-slate-100 font-mono-num">
@@ -536,6 +605,13 @@ export const OptionCollectorPage = () => {
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Current Expiry</span>
             <span className="text-sm font-bold text-amber-400 truncate block">
               {selectedExpiryObj.label}
+            </span>
+          </div>
+
+          <div className="p-3 bg-[#181c27] rounded-lg border border-[#2a2e39]">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Active Strike</span>
+            <span className="text-sm font-extrabold text-[#2962ff] truncate block">
+              {progressState.activeStrike}
             </span>
           </div>
 
@@ -563,6 +639,13 @@ export const OptionCollectorPage = () => {
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Rows Inserted</span>
             <span className="text-base font-extrabold text-emerald-400 font-mono-num">
               {progressState.rowsInserted.toLocaleString()}
+            </span>
+          </div>
+
+          <div className="p-3 bg-[#181c27] rounded-lg border border-[#2a2e39]">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Chunk Dates</span>
+            <span className="text-xs font-bold text-slate-200 truncate block">
+              {progressState.chunkDateRange}
             </span>
           </div>
         </div>
