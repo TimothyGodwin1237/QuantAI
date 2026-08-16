@@ -1,0 +1,15 @@
+CALL = 0
+PUT = 1
+NO_TRADE = 2
+
+LABEL_MAP = {
+    'CALL': CALL,
+    'PUT': PUT,
+    'NO_TRADE': NO_TRADE
+}
+
+LABEL_MAP_INVERSE = {
+    CALL: 'CALL',
+    PUT: 'PUT',
+    NO_TRADE: 'NO_TRADE'
+}

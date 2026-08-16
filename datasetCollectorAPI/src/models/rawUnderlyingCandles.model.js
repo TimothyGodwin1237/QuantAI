@@ -62,6 +62,19 @@ const RawUnderlyingCandle = sequelize.define('RawUnderlyingCandle', {
       const val = this.getDataValue('volume');
       return val === null ? null : parseInt(val, 10);
     }
+  },
+  session_progress_percent: {
+    type: DataTypes.DECIMAL(6, 2),
+    allowNull: true,
+    get() {
+      const val = this.getDataValue('session_progress_percent');
+      return val === null ? null : parseFloat(val);
+    }
+  },
+  is_muhurat: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false
   }
 }, {
   tableName: 'raw_underlying_candles',

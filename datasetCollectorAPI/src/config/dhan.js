@@ -57,7 +57,7 @@ const authenticateDhan = async (forceRefresh = false) => {
       }
     } catch (apiErr) {
       console.warn('[DhanAuth] Primary auth endpoint failed, attempting fallback payload structure...', apiErr.message);
-      
+
       // Fallback auth attempt via JSON body payload
       const response = await axios.post('https://auth.dhan.co/app/generateAccessToken', {
         dhanClientId: clientId,

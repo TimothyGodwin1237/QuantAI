@@ -23,23 +23,32 @@ const getModelForTable = (tableName) => {
   return RawUnderlyingCandle;
 };
 
+const { calculateSessionProgress } = require('../utils/sessionProgress.helper');
+
 /**
  * Bulk insert candles into raw_underlying_candles PostgreSQL table
  */
 const bulkInsertCandles = async (candles = []) => {
   if (!candles || candles.length === 0) return [];
 
-  const formattedRecords = candles.map((c) => ({
-    symbol: String(c.symbol || '').trim(),
-    token: c.token ? String(c.token).trim() : (c.symboltoken ? String(c.symboltoken).trim() : null),
-    interval: String(c.interval || 'ONE_MINUTE').trim(),
-    timestamp: new Date(c.timestamp),
-    open: Number(c.open),
-    high: Number(c.high),
-    low: Number(c.low),
-    close: Number(c.close),
-    volume: Number(c.volume)
-  }));
+  const formattedRecords = candles.map((c) => {
+    const candleTimestamp = new Date(c.timestamp);
+    const sessionInfo = calculateSessionProgress(candleTimestamp);
+
+    return {
+      symbol: String(c.symbol || '').trim(),
+      token: c.token ? String(c.token).trim() : (c.symboltoken ? String(c.symboltoken).trim() : null),
+      interval: String(c.interval || 'ONE_MINUTE').trim(),
+      timestamp: candleTimestamp,
+      open: Number(c.open),
+      high: Number(c.high),
+      low: Number(c.low),
+      close: Number(c.close),
+      volume: Number(c.volume),
+      session_progress_percent: sessionInfo.session_progress_percent,
+      is_muhurat: sessionInfo.is_muhurat
+    };
+  });
 
   // Bulk create in chunks of 2000 records
   const chunkSize = 2000;

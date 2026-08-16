@@ -36,7 +36,11 @@ const ensureHypertables = async () => {
       // 1. Drop primary key constraint so TimescaleDB can partition by timestamp
       await sequelize.query(`ALTER TABLE ${table} DROP CONSTRAINT IF EXISTS ${table}_pkey;`);
       
-      // 2. Convert to hypertable (if_not_exists safely skips if already converted)
+      // 2. Ensure new columns exist if table was previously created
+      await sequelize.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS session_progress_percent DECIMAL(6, 2);`);
+      await sequelize.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS is_muhurat BOOLEAN NOT NULL DEFAULT FALSE;`);
+
+      // 3. Convert to hypertable (if_not_exists safely skips if already converted)
       await sequelize.query(`SELECT create_hypertable('${table}', 'timestamp', if_not_exists => TRUE, migrate_data => TRUE);`);
       
       console.log(`[Database] Verified/Converted ${table} as TimescaleDB Hypertable.`);

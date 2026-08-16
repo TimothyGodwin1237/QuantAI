@@ -2,42 +2,51 @@ const RawOptionCandle = require('../models/rawOptionCandles.model');
 const { sequelize } = require('../config/database');
 const { Op } = require('sequelize');
 
+const { calculateSessionProgress } = require('../utils/sessionProgress.helper');
+
 /**
  * Bulk insert option candles into raw_option_candles PostgreSQL table
  */
 const bulkInsertOptionCandles = async (candles = []) => {
   if (!candles || candles.length === 0) return [];
 
-  const formattedRecords = candles.map((c) => ({
-    instrument_token: c.instrument_token ? String(c.instrument_token).trim() : null,
-    symbol: String(c.symbol || '').trim(),
-    underlying: c.underlying ? String(c.underlying).trim() : String(c.symbol || '').trim(),
-    exchange: c.exchange ? String(c.exchange).trim() : 'NSE_FNO',
-    expiry_flag: c.expiry_flag ? String(c.expiry_flag).trim() : 'WEEK',
-    expiry_code: c.expiry_code !== undefined ? parseInt(c.expiry_code, 10) : 1,
-    expiry_date: c.expiry_date ? String(c.expiry_date).split(' ')[0] : null,
-    strike: c.strike !== undefined && c.strike !== null ? Number(c.strike) : null,
-    option_type: String(c.option_type || 'CALL').trim().toUpperCase(),
-    timestamp: new Date(c.timestamp),
-    days_to_expiry: c.days_to_expiry !== undefined && c.days_to_expiry !== null ? Number(c.days_to_expiry) : null,
-    days_to_expiry_percent: c.days_to_expiry_percent !== undefined && c.days_to_expiry_percent !== null ? Number(c.days_to_expiry_percent) : null,
-    expiry_progress_percent: c.expiry_progress_percent !== undefined && c.expiry_progress_percent !== null ? Number(c.expiry_progress_percent) : null,
-    underlying_close: c.underlying_close !== undefined && c.underlying_close !== null ? Number(c.underlying_close) : null,
-    open: Number(c.open || 0),
-    high: Number(c.high || 0),
-    low: Number(c.low || 0),
-    close: Number(c.close || 0),
-    volume: c.volume !== undefined ? parseInt(c.volume, 10) : 0,
-    open_interest: c.open_interest !== undefined ? parseInt(c.open_interest, 10) : 0,
-    change_in_oi: c.change_in_oi !== undefined && c.change_in_oi !== null ? parseInt(c.change_in_oi, 10) : null,
-    implied_volatility: c.implied_volatility !== undefined && c.implied_volatility !== null ? Number(c.implied_volatility) : null,
-    atm_distance: c.atm_distance !== undefined && c.atm_distance !== null ? Number(c.atm_distance) : null,
-    moneyness: c.moneyness !== undefined && c.moneyness !== null ? Number(c.moneyness) : null,
-    candle_range: c.candle_range !== undefined && c.candle_range !== null ? Number(c.candle_range) : null,
-    premium_return: c.premium_return !== undefined && c.premium_return !== null ? Number(c.premium_return) : null,
-    spot_return: c.spot_return !== undefined && c.spot_return !== null ? Number(c.spot_return) : null,
-    oi_change_percent: c.oi_change_percent !== undefined && c.oi_change_percent !== null ? Number(c.oi_change_percent) : null
-  }));
+  const formattedRecords = candles.map((c) => {
+    const candleTimestamp = new Date(c.timestamp);
+    const sessionInfo = calculateSessionProgress(candleTimestamp);
+
+    return {
+      instrument_token: c.instrument_token ? String(c.instrument_token).trim() : null,
+      symbol: String(c.symbol || '').trim(),
+      underlying: c.underlying ? String(c.underlying).trim() : String(c.symbol || '').trim(),
+      exchange: c.exchange ? String(c.exchange).trim() : 'NSE_FNO',
+      expiry_flag: c.expiry_flag ? String(c.expiry_flag).trim() : 'WEEK',
+      expiry_code: c.expiry_code !== undefined ? parseInt(c.expiry_code, 10) : 1,
+      expiry_date: c.expiry_date ? String(c.expiry_date).split(' ')[0] : null,
+      strike: c.strike !== undefined && c.strike !== null ? Number(c.strike) : null,
+      option_type: String(c.option_type || 'CALL').trim().toUpperCase(),
+      timestamp: candleTimestamp,
+      days_to_expiry: c.days_to_expiry !== undefined && c.days_to_expiry !== null ? Number(c.days_to_expiry) : null,
+      days_to_expiry_percent: c.days_to_expiry_percent !== undefined && c.days_to_expiry_percent !== null ? Number(c.days_to_expiry_percent) : null,
+      expiry_progress_percent: c.expiry_progress_percent !== undefined && c.expiry_progress_percent !== null ? Number(c.expiry_progress_percent) : null,
+      underlying_close: c.underlying_close !== undefined && c.underlying_close !== null ? Number(c.underlying_close) : null,
+      open: Number(c.open || 0),
+      high: Number(c.high || 0),
+      low: Number(c.low || 0),
+      close: Number(c.close || 0),
+      volume: c.volume !== undefined ? parseInt(c.volume, 10) : 0,
+      open_interest: c.open_interest !== undefined ? parseInt(c.open_interest, 10) : 0,
+      change_in_oi: c.change_in_oi !== undefined && c.change_in_oi !== null ? parseInt(c.change_in_oi, 10) : null,
+      implied_volatility: c.implied_volatility !== undefined && c.implied_volatility !== null ? Number(c.implied_volatility) : null,
+      atm_distance: c.atm_distance !== undefined && c.atm_distance !== null ? Number(c.atm_distance) : null,
+      moneyness: c.moneyness !== undefined && c.moneyness !== null ? Number(c.moneyness) : null,
+      candle_range: c.candle_range !== undefined && c.candle_range !== null ? Number(c.candle_range) : null,
+      premium_return: c.premium_return !== undefined && c.premium_return !== null ? Number(c.premium_return) : null,
+      spot_return: c.spot_return !== undefined && c.spot_return !== null ? Number(c.spot_return) : null,
+      oi_change_percent: c.oi_change_percent !== undefined && c.oi_change_percent !== null ? Number(c.oi_change_percent) : null,
+      session_progress_percent: sessionInfo.session_progress_percent,
+      is_muhurat: sessionInfo.is_muhurat
+    };
+  });
 
   // Bulk create in chunks of 2000 records
   const chunkSize = 2000;

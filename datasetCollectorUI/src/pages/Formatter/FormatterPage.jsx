@@ -20,8 +20,8 @@ import {
 } from 'lucide-react';
 
 const FALLBACK_COLUMNS = {
-  raw_underlying_candles: ['id', 'symbol', 'token', 'interval', 'timestamp', 'open', 'high', 'low', 'close', 'volume'],
-  raw_option_candles: ['id', 'symbol', 'underlying', 'instrument_token', 'option_type', 'strike', 'expiry_date', 'timestamp', 'days_to_expiry', 'days_to_expiry_percent', 'expiry_progress_percent', 'underlying_close', 'open', 'high', 'low', 'close', 'volume', 'open_interest', 'change_in_oi', 'implied_volatility', 'atm_distance', 'moneyness', 'candle_range', 'premium_return', 'spot_return', 'oi_change_percent'],
+  raw_underlying_candles: ['id', 'symbol', 'token', 'interval', 'timestamp', 'open', 'high', 'low', 'close', 'volume', 'session_progress_percent', 'is_muhurat'],
+  raw_option_candles: ['id', 'symbol', 'underlying', 'instrument_token', 'option_type', 'strike', 'expiry_date', 'timestamp', 'days_to_expiry', 'days_to_expiry_percent', 'expiry_progress_percent', 'underlying_close', 'open', 'high', 'low', 'close', 'volume', 'open_interest', 'change_in_oi', 'implied_volatility', 'atm_distance', 'moneyness', 'candle_range', 'premium_return', 'spot_return', 'oi_change_percent', 'session_progress_percent', 'is_muhurat'],
   market_symbols: ['id', 'token', 'symbol', 'name', 'expiry', 'strike', 'instrumenttype', 'exch_seg', 'lotsize', 'tick_size'],
 };
 
@@ -34,6 +34,8 @@ const formatHeaderName = (col) => {
   if (c === 'days_to_expiry') return 'DTE';
   if (c === 'days_to_expiry_percent') return 'DTE %';
   if (c === 'expiry_progress_percent') return 'Expiry Progress';
+  if (c === 'session_progress_percent') return 'Session %';
+  if (c === 'is_muhurat') return 'Muhurat';
   if (c === 'underlying_close') return 'Spot Price';
   if (c === 'implied_volatility') return 'IV';
   if (c === 'instrument_token') return 'Token';
@@ -57,12 +59,12 @@ const getColumnAlign = (col) => {
   const numericFields = [
     'open', 'high', 'low', 'close', 'strike', 'volume', 'open_interest',
     'change_in_oi', 'days_to_expiry', 'days_to_expiry_percent',
-    'expiry_progress_percent', 'underlying_close', 'implied_volatility',
+    'expiry_progress_percent', 'session_progress_percent', 'underlying_close', 'implied_volatility',
     'tick_size', 'lotsize', 'spot', 'atm_distance', 'moneyness',
     'candle_range', 'premium_return', 'spot_return', 'oi_change_percent'
   ];
   if (numericFields.includes(c)) return 'text-right';
-  if (['option_type', 'drvoptiontype', 'expiry_flag', 'interval', 'exchange', 'exch_seg'].includes(c)) return 'text-center';
+  if (['option_type', 'drvoptiontype', 'expiry_flag', 'interval', 'exchange', 'exch_seg', 'is_muhurat'].includes(c)) return 'text-center';
   return 'text-left';
 };
 
@@ -73,6 +75,20 @@ const renderCellContent = (col, val) => {
   }
 
   const c = col.toLowerCase();
+
+  // Boolean / Muhurat Badges
+  if (c === 'is_muhurat' || typeof val === 'boolean') {
+    const isTrue = val === true || String(val).toLowerCase() === 'true';
+    return (
+      <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider ${
+        isTrue
+          ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+          : 'bg-slate-700/40 text-slate-400 border border-slate-600/30'
+      }`}>
+        {isTrue ? 'YES' : 'NO'}
+      </span>
+    );
+  }
 
   // Option Type Badges
   if (c === 'option_type' || c === 'drvoptiontype') {
@@ -152,12 +168,18 @@ export const FormatterPage = () => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  const toastRef = React.useRef(toast);
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
+
   // Load user tables on mount
   useEffect(() => {
+    let isMounted = true;
     const loadTables = async () => {
       try {
         const res = await databaseService.getDatabaseTables();
-        if (res && res.tables) {
+        if (isMounted && res && res.tables) {
           const userTables = res.tables.filter(
             (t) =>
               !t.table_name.startsWith('_timescaledb') &&
@@ -165,26 +187,26 @@ export const FormatterPage = () => {
               !t.table_name.includes('catalog')
           );
           setTablesList(userTables);
-          if (userTables.length > 0) {
-            setSelectedTable(userTables[0].table_name);
-          }
         }
       } catch (err) {
         console.warn('Failed to fetch user tables:', err);
       }
     };
     loadTables();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Fetch records matching table, pagination, and search filters
   const fetchTableRecords = useCallback(
     async (
-      tableName = selectedTable,
-      query = debouncedSearchQuery,
-      col = searchColumn,
-      exact = isExactMatch,
-      page = currentPage,
-      size = pageSize
+      tableName,
+      query,
+      col,
+      exact,
+      page,
+      size
     ) => {
       setIsLoadingTable(true);
       setSelectedRowIds([]);
@@ -209,10 +231,6 @@ export const FormatterPage = () => {
           if (rows.length > 0) {
             const cols = Object.keys(rows[0]);
             setAvailableColumns(cols);
-            // Auto-adjust search column if current selection is invalid
-            if (!cols.includes(col)) {
-              setSearchColumn(cols.includes('symbol') ? 'symbol' : cols[0]);
-            }
           } else if (FALLBACK_COLUMNS[tableName]) {
             setAvailableColumns(FALLBACK_COLUMNS[tableName]);
           }
@@ -221,14 +239,14 @@ export const FormatterPage = () => {
           setTotalRecordsCount(0);
         }
       } catch (err) {
-        toast.error('Failed to load table records.');
+        toastRef.current.error('Failed to load table records.');
         setTableRows([]);
         setTotalRecordsCount(0);
       } finally {
         setIsLoadingTable(false);
       }
     },
-    [selectedTable, debouncedSearchQuery, searchColumn, isExactMatch, currentPage, pageSize, toast]
+    []
   );
 
   // Trigger data fetch on filter/table/page change
@@ -242,12 +260,10 @@ export const FormatterPage = () => {
   useEffect(() => {
     setCurrentPage(1);
     // Update default search columns on table switch
-    if (FALLBACK_COLUMNS[selectedTable]) {
-      const cols = FALLBACK_COLUMNS[selectedTable];
+    const cols = FALLBACK_COLUMNS[selectedTable] || [];
+    if (cols.length > 0) {
       setAvailableColumns(cols);
-      if (!cols.includes(searchColumn)) {
-        setSearchColumn(cols.includes('symbol') ? 'symbol' : cols[0]);
-      }
+      setSearchColumn((prevCol) => (cols.includes(prevCol) ? prevCol : (cols.includes('symbol') ? 'symbol' : cols[0])));
     }
   }, [selectedTable]);
 

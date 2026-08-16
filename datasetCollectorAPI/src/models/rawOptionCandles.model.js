@@ -194,6 +194,19 @@ const RawOptionCandle = sequelize.define('RawOptionCandle', {
       const val = this.getDataValue('oi_change_percent');
       return val === null ? null : parseFloat(val);
     }
+  },
+  session_progress_percent: {
+    type: DataTypes.DECIMAL(6, 2),
+    allowNull: true,
+    get() {
+      const val = this.getDataValue('session_progress_percent');
+      return val === null ? null : parseFloat(val);
+    }
+  },
+  is_muhurat: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false
   }
 }, {
   tableName: 'raw_option_candles',

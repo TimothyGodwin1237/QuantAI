@@ -59,3 +59,30 @@ DaysToExpiry > 0.5
 AND
 IV > 300" 
 check this condition because IV is extremely high for some rows
+
+
+
+
+raw_underlying_candles
+        ↓
+data loading
+        ↓
+session identification
+        ↓
+feature generation        ← YOU ARE HERE ✅
+        ↓
+label generation          ← NEXT
+        ↓
+dataset construction
+        ↓
+chronological train/validation/test split
+        ↓
+model training
+        ↓
+validation + threshold selection
+        ↓
+test evaluation
+        ↓
+backtesting
+        ↓
+live predictor
