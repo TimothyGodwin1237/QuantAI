@@ -2,7 +2,11 @@ import pandas as pd
 import numpy as np
 
 from config.settings import get_settings
-from entry_ai.event_resolution import resolve_directional_trade, TradeOutcome
+from entry_ai.event_resolution import (
+    resolve_first_successful_directional_event, 
+    resolve_directional_trade, 
+    TradeOutcome
+)
 from entry_ai.labeling.label_config import LABEL_MAP, LABEL_MAP_INVERSE
 
 def generate_fixed_barrier_labels(
@@ -15,14 +19,23 @@ def generate_fixed_barrier_labels(
     """
     Generates deterministic, session-aware labels using fixed percentage barriers (V1).
     """
+    if not df.index.equals(session_ids.index):
+        raise ValueError("df and session_ids indexes must match exactly")
+        
     settings = get_settings()
     target_pct = target_pct if target_pct is not None else settings.target_pct
     stop_pct = stop_pct if stop_pct is not None else settings.stop_pct
     lookahead_candles = lookahead_candles if lookahead_candles is not None else settings.lookahead_candles
 
+    if not np.isfinite(target_pct) or target_pct <= 0:
+        raise ValueError(f"Invalid target_pct: {target_pct}")
+    if not np.isfinite(stop_pct) or stop_pct <= 0:
+        raise ValueError(f"Invalid stop_pct: {stop_pct}")
+    if not isinstance(lookahead_candles, int) or lookahead_candles <= 0:
+        raise ValueError(f"Invalid lookahead_candles: {lookahead_candles}")
+
     n = len(df)
     
-    # Pre-extract arrays for faster iteration
     timestamps = df['timestamp'].values
     opens = df['open'].values
     highs = df['high'].values
@@ -30,7 +43,6 @@ def generate_fixed_barrier_labels(
     closes = df['close'].values
     sessions = session_ids.values
     
-    # Pre-allocate lists for standard output
     out_signal_ts = []
     out_entry_ts = []
     out_entry_price = []
@@ -73,16 +85,14 @@ def generate_fixed_barrier_labels(
     for i in range(n):
         signal_ts = timestamps[i]
         
-        # Step 1: Check if T+1 exists
         if i + 1 >= n or sessions[i] != sessions[i+1]:
             append_nan(signal_ts)
             continue
             
-        # Step 2: entry_price = open[T+1]
         entry_price = opens[i+1]
         entry_ts = timestamps[i+1]
         
-        if pd.isna(entry_price) or np.isinf(entry_price) or entry_price <= 0:
+        if pd.isna(entry_price) or not np.isfinite(entry_price) or entry_price <= 0:
             append_nan(signal_ts)
             continue
         
@@ -91,12 +101,19 @@ def generate_fixed_barrier_labels(
         target_price_put = entry_price * (1 - target_pct)
         stop_price_put = entry_price * (1 + stop_pct)
         
-        # Step 3: Build the future window
+        if (not np.isfinite(target_price_call) or not np.isfinite(stop_price_call) or 
+            not np.isfinite(target_price_put) or not np.isfinite(stop_price_put) or
+            target_price_call <= entry_price or stop_price_call >= entry_price or stop_price_call <= 0 or
+            target_price_put >= entry_price or stop_price_put <= entry_price):
+            append_nan(signal_ts)
+            continue
+        
         future_highs = []
         future_lows = []
         future_closes = []
         last_eval_idx = i
         
+        invalid_ohlc = False
         for j in range(1, lookahead_candles + 1):
             target_idx = i + j
             if target_idx >= n:
@@ -104,20 +121,28 @@ def generate_fixed_barrier_labels(
             if sessions[target_idx] != sessions[i]:
                 break
                 
-            future_highs.append(highs[target_idx])
-            future_lows.append(lows[target_idx])
-            future_closes.append(closes[target_idx])
+            h = highs[target_idx]
+            l = lows[target_idx]
+            c = closes[target_idx]
+            o = opens[target_idx]
+            
+            if not (np.isfinite(h) and np.isfinite(l) and np.isfinite(c) and np.isfinite(o) and h >= l):
+                invalid_ohlc = True
+                break
+                
+            future_highs.append(h)
+            future_lows.append(l)
+            future_closes.append(c)
             last_eval_idx = target_idx
+            
+        if invalid_ohlc or len(future_highs) == 0:
+            append_nan(signal_ts)
+            continue
             
         future_highs = np.array(future_highs)
         future_lows = np.array(future_lows)
         future_closes = np.array(future_closes)
         
-        if len(future_highs) == 0:
-            append_nan(signal_ts)
-            continue
-            
-        # Step 4: Evaluate CALL
         call_result = resolve_directional_trade(
             direction="CALL",
             entry_price=entry_price,
@@ -128,7 +153,6 @@ def generate_fixed_barrier_labels(
             stop_pct=stop_pct
         )
         
-        # Step 5: Evaluate PUT
         put_result = resolve_directional_trade(
             direction="PUT",
             entry_price=entry_price,
@@ -139,36 +163,20 @@ def generate_fixed_barrier_labels(
             stop_pct=stop_pct
         )
         
-        # Step 6: Resolve label based on FIRST event
-        call_offset = call_result.event_offset if call_result.event_offset is not None else float('inf')
-        put_offset = put_result.event_offset if put_result.event_offset is not None else float('inf')
+        first_event = resolve_first_successful_directional_event(
+            call_result=call_result,
+            put_result=put_result,
+            call_target=target_price_call,
+            put_target=target_price_put
+        )
         
-        if call_offset < put_offset:
-            winning_res = call_result
-            winning_dir = "CALL"
-        elif put_offset < call_offset:
-            winning_res = put_result
-            winning_dir = "PUT"
-        else:
-            # same offset
-            if call_result.outcome == TradeOutcome.TARGET_HIT and put_result.outcome != TradeOutcome.TARGET_HIT:
-                winning_res = call_result
-                winning_dir = "CALL"
-            elif put_result.outcome == TradeOutcome.TARGET_HIT and call_result.outcome != TradeOutcome.TARGET_HIT:
-                winning_res = put_result
-                winning_dir = "PUT"
-            else:
-                # Both STOPPED, both TIMEOUT, or both TARGET_HIT
-                winning_res = call_result
-                winning_dir = "NONE"
-                
-        if winning_res.outcome == TradeOutcome.TARGET_HIT and winning_dir != "NONE":
-            lbl = LABEL_MAP[winning_dir]
+        if first_event.outcome == TradeOutcome.TARGET_HIT and first_event.direction in ["CALL", "PUT"]:
+            lbl = LABEL_MAP[first_event.direction]
         else:
             lbl = LABEL_MAP['NO_TRADE']
                     
-        event_ts = timestamps[i + 1 + winning_res.event_offset] if winning_res.event_offset is not None else pd.NaT
-        event_off = winning_res.event_offset if winning_res.event_offset is not None else np.nan
+        event_ts = timestamps[i + 1 + first_event.event_offset] if first_event.event_offset is not None else pd.NaT
+        event_off = first_event.event_offset if first_event.event_offset is not None else np.nan
         
         out_label.append(lbl)
         out_label_name.append(LABEL_MAP_INVERSE[lbl])
@@ -184,8 +192,8 @@ def generate_fixed_barrier_labels(
         out_put_outcome.append(put_result.outcome.value)
         out_event_offset.append(event_off)
         out_event_ts.append(event_ts)
-        out_event_price.append(winning_res.event_price if winning_res.event_price is not None else np.nan)
-        out_event_type.append(winning_res.outcome.value if winning_res.outcome is not None else np.nan)
+        out_event_price.append(first_event.event_price if first_event.event_price is not None else np.nan)
+        out_event_type.append(first_event.outcome.value if first_event.outcome is not None else np.nan)
         out_eval_window_end_ts.append(timestamps[last_eval_idx])
         out_eval_window_end_price.append(closes[last_eval_idx])
         

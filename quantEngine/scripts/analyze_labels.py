@@ -70,7 +70,7 @@ def main():
                         print(f"VIOLATION at {idx}: label={lbl} but event_type={ev_type}")
                         violations += 1
                 elif lbl == 'NO_TRADE':
-                    if ev_type not in ["STOPPED", "TIMEOUT"]:
+                    if ev_type not in ["STOPPED", "TIMEOUT", "AMBIGUOUS"]:
                         print(f"VIOLATION at {idx}: label={lbl} but event_type={ev_type}")
                         violations += 1
             if violations == 0:

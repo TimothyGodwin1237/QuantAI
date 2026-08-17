@@ -65,6 +65,9 @@ class Settings:
             self.test_start = parse_date(os.getenv("TEST_START"))
             self.test_end = parse_date(os.getenv("TEST_END"))
 
+        if self.labeling_method not in ["fixed", "triple_barrier"]:
+            raise ValueError(f"Invalid labeling_method: {self.labeling_method}. Must be 'fixed' or 'triple_barrier'.")
+
 _settings = None
 
 def get_settings() -> Settings:
