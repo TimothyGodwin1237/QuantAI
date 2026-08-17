@@ -136,6 +136,12 @@ def test_input_validation():
 def test_label_validation():
     expect_error(mod_dataset('y_train', 'label', 99), "Invalid label")
     expect_error(mod_dataset('y_train', 'label', np.nan), "NaN label")
+    
+    # Missing classes
+    ds_missing = create_mock_preprocessed()
+    y_no_call = ds_missing.y_train.copy()
+    y_no_call[:] = PUT
+    expect_error(PreprocessedDataset(ds_missing.X_train, y_no_call, ds_missing.metadata_train, ds_missing.X_validation, ds_missing.y_validation, ds_missing.metadata_validation, ds_missing.X_test, ds_missing.y_test, ds_missing.metadata_test, {}), "Missing CALL")
 
 def test_parameter_validation():
     ds = create_mock_preprocessed()
@@ -146,6 +152,13 @@ def test_parameter_validation():
     try: train_entry_ai_model(ds, model_params={"objective": "multi:softmax"}); assert False
     except ValueError: pass
     try: train_entry_ai_model(ds, model_params={"num_class": 2}); assert False
+    except ValueError: pass
+    
+    try: train_entry_ai_model(ds, model_params={"device": "cuda"}); assert False
+    except ValueError: pass
+    try: train_entry_ai_model(ds, model_params={"tree_method": "gpu_hist"}); assert False
+    except ValueError: pass
+    try: train_entry_ai_model(ds, model_params={"booster": "dart"}); assert False
     except ValueError: pass
 
     art_params = train_entry_ai_model(ds, model_params={"random_state": 42, "n_jobs": 1, "n_estimators": 50})
@@ -164,8 +177,28 @@ def test_leakage():
     art = train_entry_ai_model(ds)
     probas = art.model.predict_proba(ds.X_train)
     
-    ds_extreme = create_mock_preprocessed()
-    ds_extreme = PreprocessedDataset(ds.X_train, ds.y_train, ds.metadata_train, ds.X_validation * 999999, ds.y_validation, ds.metadata_validation, ds.X_test * -999999, ds.y_test, ds.metadata_test, {})
+    # Radically different X
+    X_val_ext = ds.X_validation * 999999
+    X_test_ext = ds.X_test * -999999
+    
+    # Radically different y
+    y_val_ext = ds.y_validation.copy()
+    y_val_ext[:] = CALL
+    y_test_ext = ds.y_test.copy()
+    y_test_ext[:] = NO_TRADE
+    
+    # Radically different metadata
+    m_val_ext = ds.metadata_validation.copy()
+    m_val_ext['signal_timestamp'] = m_val_ext['signal_timestamp'] + timedelta(days=999)
+    m_test_ext = ds.metadata_test.copy()
+    m_test_ext['signal_timestamp'] = m_test_ext['signal_timestamp'] + timedelta(days=999)
+    
+    ds_extreme = PreprocessedDataset(
+        ds.X_train, ds.y_train, ds.metadata_train, 
+        X_val_ext, y_val_ext, m_val_ext, 
+        X_test_ext, y_test_ext, m_test_ext, 
+        {}
+    )
     art_extreme = train_entry_ai_model(ds_extreme)
     probas_ext = art_extreme.model.predict_proba(ds.X_train)
     np.testing.assert_array_equal(probas, probas_ext)

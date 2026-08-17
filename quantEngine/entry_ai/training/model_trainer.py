@@ -67,7 +67,10 @@ def train_entry_ai_model(
     # 5. REQUIRED CHANGE #3 — VERIFY LABEL ENCODING
     if encoded_y_train.isna().any(): raise ValueError("Encoded labels contain NaN")
     if not pd.api.types.is_integer_dtype(encoded_y_train): raise ValueError("Encoded labels are not integers")
-    if not set(encoded_y_train.unique()).issubset({0, 1, 2}): raise ValueError("Encoded labels contain invalid integers")
+    
+    actual_counts = encoded_y_train.value_counts()
+    if 0 not in actual_counts or 1 not in actual_counts or 2 not in actual_counts:
+        raise ValueError("Training requires all three classes (CALL, PUT, NO_TRADE)")
     
     # 5. MODEL PARAMETERS
     defaults = {
@@ -93,6 +96,15 @@ def train_entry_ai_model(
             raise ValueError("Objective must be multi:softprob")
         if 'num_class' in model_params and model_params['num_class'] != 3:
             raise ValueError("num_class must be 3")
+            
+        # Strict contract for non-deterministic or unsupported baseline parameters
+        if 'device' in model_params and str(model_params['device']).lower() != 'cpu':
+            raise ValueError(f"device must be 'cpu' for deterministic baseline, got {model_params['device']}")
+        if 'tree_method' in model_params and 'gpu' in str(model_params['tree_method']).lower():
+            raise ValueError(f"tree_method cannot be GPU-based, got {model_params['tree_method']}")
+        if 'booster' in model_params and str(model_params['booster']).lower() != 'gbtree':
+            raise ValueError(f"booster must be 'gbtree', got {model_params['booster']}")
+            
         params.update(model_params)
         
     if params['objective'] != 'multi:softprob':
@@ -124,6 +136,12 @@ def train_entry_ai_model(
             'NO_TRADE': int(counts.get(NO_TRADE, 0)),
         }
         
+    train_dist = get_stats(y_train)
+    if (train_dist['CALL'] != actual_counts.get(0, 0) or 
+        train_dist['PUT'] != actual_counts.get(1, 0) or 
+        train_dist['NO_TRADE'] != actual_counts.get(2, 0)):
+        raise ValueError("Class distribution consistency check failed")
+        
     # 11. TRAINING SUMMARY
     ts_train = preprocessed_dataset.metadata_train['signal_timestamp'] if not preprocessed_dataset.metadata_train.empty else pd.Series(dtype='datetime64[ns]')
     
@@ -136,7 +154,7 @@ def train_entry_ai_model(
         'training_rows': len(X_train),
         'training_start_timestamp': ts_train.iloc[0].isoformat() if len(ts_train) > 0 else None,
         'training_end_timestamp': ts_train.iloc[-1].isoformat() if len(ts_train) > 0 else None,
-        'class_distribution': get_stats(y_train),
+        'class_distribution': train_dist,
         'class_mapping': CLASS_TO_INDEX,
         'random_state': params['random_state'],
         'model_parameters': params,
