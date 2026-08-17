@@ -198,7 +198,7 @@ def generate_fixed_barrier_labels(
         out_eval_window_end_price.append(closes[last_eval_idx])
         
     out_df = pd.DataFrame({
-        'signal_timestamp': out_signal_ts,
+        'signal_timestamp': df['timestamp'],
         'entry_timestamp': out_entry_ts,
         'entry_price': out_entry_price,
         'volatility_at_signal': out_volatility,
