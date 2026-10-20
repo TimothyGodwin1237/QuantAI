@@ -60,10 +60,16 @@ def partition_positions(frame, sessions, config):
         raise ValueError("Every chronological partition must contain eligible rows")
     return partitions
 
+def generate_run_id(prefix="model"):
+    now = datetime.now()
+    date_str = now.strftime("%d_%m_%Y")
+    time_str = now.strftime("%H%M%S_%f")
+    
+    return f"{prefix}_{date_str}_{time_str}"
 
 def run_pipeline(config=None, cleanup_inventory=None):
     config = config or TrainingConfig()
-    run_id = "breakout_classifier_" + str(uuid4())
+    run_id = generate_run_id()
     run_dir = ROOT / config.output_dir / run_id
     run_dir.mkdir(parents=True, exist_ok=False)
     print("Starting", run_id, flush=True)
