@@ -1,0 +1,62 @@
+import numpy as np
+from sklearn.metrics import average_precision_score, roc_auc_score
+
+NAMES = ["CALL", "PUT", "NO_TRADE"]
+
+
+def classification_metrics(labels, decisions):
+    y, pred = np.asarray(labels), np.asarray(decisions)
+    if y.ndim != 1 or y.shape != pred.shape or not len(y) or not np.isin(y, [0, 1, 2]).all() or not np.isin(pred, [0, 1, 2]).all():
+        raise ValueError("Invalid classification arrays")
+    cm = np.bincount(y.astype(int) * 3 + pred.astype(int), minlength=9).reshape(3, 3)
+    supports, counts = cm.sum(axis=1), cm.sum(axis=0)
+    precision = np.divide(cm.diagonal(), counts, out=np.zeros(3), where=counts > 0)
+    recall = np.divide(cm.diagonal(), supports, out=np.zeros(3), where=supports > 0)
+    f1 = np.divide(2 * precision * recall, precision + recall, out=np.zeros(3), where=precision + recall > 0)
+    n = int(counts[0] + counts[1])
+    correct, opposite = int(cm[0, 0] + cm[1, 1]), int(cm[0, 1] + cm[1, 0])
+    resolved = correct + opposite
+    return {
+        "rows": len(y), "accuracy": float(np.mean(y == pred)), "macro_f1": float(f1.mean()),
+        "macro_precision": float(precision.mean()), "macro_recall": float(recall.mean()),
+        "signal_count": n, "signal_rate": n / len(y), "signal_counts": {"CALL": int(counts[0]), "PUT": int(counts[1])},
+        "strict_directional_precision": correct / n if n else 0.,
+        "resolved_directional_precision": correct / resolved if resolved else None,
+        "resolved_signal_count": resolved, "opposite_direction_error_rate": opposite / n if n else 0.,
+        "no_trade_label_signal_count": int(cm[2, 0] + cm[2, 1]),
+        "no_trade_baseline": float(supports[2] / len(y)), "confusion_matrix": cm.tolist(),
+        "label_distribution": {name: float(supports[i] / len(y)) for i, name in enumerate(NAMES)},
+        "per_class": {name: {"precision": float(precision[i]), "recall": float(recall[i]), "f1": float(f1[i]),
+                             "support": int(supports[i]), "predicted_count": int(counts[i])}
+                      for i, name in enumerate(NAMES)},
+    }
+
+
+def binary_metrics(target, scores, class_names):
+    target, scores = np.asarray(target, int), np.asarray(scores, float)
+    if target.shape != scores.shape or not len(target) or not np.isin(target, [0, 1]).all():
+        raise ValueError("Binary metrics require nonempty aligned targets")
+    pred = scores >= .5
+    cm = np.bincount(2 * target + pred, minlength=4).reshape(2, 2)
+    supports, counts = cm.sum(1), cm.sum(0)
+    precision = np.divide(cm.diagonal(), counts, out=np.zeros(2), where=counts > 0)
+    recall = np.divide(cm.diagonal(), supports, out=np.zeros(2), where=supports > 0)
+    f1 = np.divide(2 * precision * recall, precision + recall, out=np.zeros(2), where=precision + recall > 0)
+    both = len(np.unique(target)) == 2
+    return {"rows": len(target), "accuracy": float(np.mean(pred == target)), "balanced_accuracy": float(recall.mean()),
+            "majority_baseline": float(supports.max() / len(target)), "confusion_matrix": cm.tolist(),
+            "roc_auc": float(roc_auc_score(target, scores)) if both else None,
+            "average_precision": float(average_precision_score(target, scores)) if both else None,
+            "per_class": {name: {"precision": float(precision[i]), "recall": float(recall[i]), "f1": float(f1[i]),
+                                 "support": int(supports[i])} for i, name in enumerate(class_names)}}
+
+
+def acceptance(metrics, stage1):
+    n, sides = metrics["signal_count"], metrics["signal_counts"]
+    return {
+        "overall_accuracy_at_least_80_percent": metrics["accuracy"] >= .8,
+        "stage1_balanced_accuracy_above_chance": stage1["balanced_accuracy"] > .5,
+        "resolved_directional_precision_at_least_70_percent": metrics["resolved_directional_precision"] is not None
+            and metrics["resolved_directional_precision"] >= .7 and metrics["resolved_signal_count"] >= 30,
+        "signal_coverage_in_requested_range": bool(150 <= n <= 300 and min(sides.values()) >= .25 * n),
+    }

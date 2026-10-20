@@ -1,238 +1,176 @@
-import os
 import sys
-import json
-import uuid
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path[0] = str(Path(__file__).resolve().parents[1])
+
+from dataclasses import asdict
+from datetime import datetime, timezone
+from uuid import uuid4
+
+import numpy as np
 import pandas as pd
-from datetime import datetime
 
-# Adjust path if executed from root
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
-from db.connection import get_engine
+from entry_ai.artifacts import ROOT, digest, save_json
 from entry_ai.config.training_config import TrainingConfig
-from entry_ai.session_utils import assign_session_id
-from entry_ai.features.feature_generator import generate_features
-from entry_ai.features.feature_config import FEATURE_NAMES
-from entry_ai.labeling.label_generator import generate_entry_labels
-from entry_ai.dataset.dataset_builder import build_entry_ai_dataset
-from entry_ai.splitting.chronological_split import split_entry_ai_dataset
-from entry_ai.preprocessing.training_preprocessor import preprocess_entry_ai_dataset
-from entry_ai.training.model_trainer import train_entry_ai_model
-from entry_ai.training.model_artifact import save_model_artifact, make_json_serializable
-from entry_ai.decision.policy_selector import select_decision_policy, default_candidate_configs
-from entry_ai.evaluation.test_evaluation import evaluate_test_set
-from entry_ai.labeling.label_config import CALL, PUT, NO_TRADE
+from entry_ai.data.historical import prepare
+from entry_ai.decision.classification_policy import ConfidencePolicy, confidence_decisions, select_confidence_policy
+from entry_ai.evaluation.classification import acceptance, binary_metrics, classification_metrics
+from entry_ai.features.classification import MODEL_INPUT_FEATURES
+from entry_ai.labeling.breakout import label_breakouts
+from entry_ai.training.classifiers import EntryClassifiers
 
-def load_historical_data(symbol: str) -> pd.DataFrame:
-    from db.connection import health_check
-    if not health_check():
-        raise RuntimeError(
-            "FATAL: Unable to connect to the database. "
-            "Please ensure the PostgreSQL service is running and credentials in .env are correct."
-        )
-        
-    engine = get_engine()
-    query = """
-    SELECT * FROM raw_underlying_candles 
-    WHERE symbol = %(symbol)s 
-    ORDER BY timestamp ASC, id ASC
-    """
-    df = pd.read_sql(query, engine, params={'symbol': symbol})
-    if df.empty:
-        raise ValueError(f"No data found in raw_underlying_candles for symbol: {symbol}")
-    return df
 
-def run_pipeline(config: TrainingConfig):
-    run_id = str(uuid.uuid4())
-    run_timestamp = datetime.now()
-    
-    print("========================================")
-    print("ENTRY AI TRAINING PIPELINE")
-    print("========================================")
-    
-    print("\nLoading historical data...")
-    df_raw = load_historical_data(config.symbol)
-    print(f"Rows loaded: {len(df_raw)}")
-    
-    from entry_ai.data.training_data_filter import filter_training_data
-    df_eligible, report = filter_training_data(
-        df_raw,
-        include_muhurat=config.include_muhurat,
-        session_start=config.session_start,
-        session_end=config.session_end,
-        session_timezone=config.session_timezone
-    )
-    
-    print("\n--- Data Eligibility Report ---")
-    print(f"Raw rows: {report.raw_rows}")
-    print(f"Eligible rows: {report.eligible_rows}")
-    print(f"Excluded rows: {report.excluded_rows}")
-    print(f"\nOutside session: {report.excluded_outside_session}")
-    print(f"Muhurat: {report.excluded_muhurat}")
-    print(f"Invalid OHLC: {report.excluded_invalid_ohlc}")
-    print(f"Duplicate timestamps: {report.excluded_duplicates}")
-    print(f"\nTrading days: {report.trading_days}")
-    print(f"Missing intervals: {report.missing_interval_count}")
-    print("-------------------------------")
-    
-    print("\nAssigning session IDs...")
-    sessions = assign_session_id(df_eligible)
-    
-    if not sessions.index.equals(df_eligible.index):
-        raise RuntimeError("Session ID index does not match eligible training data index")
-    
-    print("\nGenerating features...")
-    df_features = generate_features(df_eligible, sessions)
-    
-    if not df_features.index.equals(df_eligible.index):
-        raise RuntimeError("Feature generation changed the training data index")
-    if not df_features.index.equals(sessions.index):
-        raise RuntimeError("Feature dataframe and session IDs are misaligned")
-        
-    print(f"Features: {len(FEATURE_NAMES)}")
-    
-    print("\nGenerating labels...")
-    # Assume 'realized_volatility_10' is available from features
-    volatility = df_features['realized_volatility_10'] if 'realized_volatility_10' in df_features.columns else None
-    df_labels = generate_entry_labels(
-        df_features, # Using df_features since generate_features preserves original columns
-        sessions, 
-        volatility_series=volatility, 
-        labeling_method=config.labeling_method
-    )
-    
-    label_counts = df_labels['label_name'].value_counts()
-    print(f"CALL: {label_counts.get('CALL', 0)}")
-    print(f"PUT: {label_counts.get('PUT', 0)}")
-    print(f"NO_TRADE: {label_counts.get('NO_TRADE', 0)}")
-    
-    print("\nBuilding dataset...")
-    df_features['signal_timestamp'] = df_features['timestamp']
-    X, y, meta, dataset_stats = build_entry_ai_dataset(df_features, df_labels, FEATURE_NAMES)
-    print(f"Rows: {dataset_stats['output_rows']}")
-    
-    print("\nFinal training label distribution:")
-    print(y.value_counts())
-    
-    print("\nChronological split...")
-    split_ds = split_entry_ai_dataset(
-        X, y, meta, 
-        train_ratio=config.train_ratio,
-        validation_ratio=config.validation_ratio,
-        test_ratio=config.test_ratio,
-        purge_candles=config.purge_candles
-    )
-    print(f"Train: {split_ds.summary['train_rows']}")
-    print(f"Validation: {split_ds.summary['validation_rows']}")
-    print(f"Test: {split_ds.summary['test_rows']}")
-    
-    prep_ds = preprocess_entry_ai_dataset(
-        split_ds.X_train, split_ds.y_train, split_ds.metadata_train,
-        split_ds.X_validation, split_ds.y_validation, split_ds.metadata_validation,
-        split_ds.X_test, split_ds.y_test, split_ds.metadata_test
-    )
-    print("Completed.")
-    
-    print("\nTraining XGBoost model...")
-    model_artifact = train_entry_ai_model(prep_ds, config.xgboost_params)
-    print("Completed.")
-    
-    print("\nSelecting decision policy from validation set...")
-    candidates = default_candidate_configs()
-    policy_result = select_decision_policy(
-        model_artifact, 
-        prep_ds, 
-        candidates, 
-        min_trade_rate=config.min_trade_rate
-    )
-    print("Selected:")
-    print(f"minimum_direction_probability: {policy_result.selected_config.minimum_direction_probability}")
-    print(f"minimum_probability_margin: {policy_result.selected_config.minimum_probability_margin}")
-    
-    print("\nFinal test evaluation...")
-    test_result = evaluate_test_set(model_artifact, prep_ds, policy_result.selected_config)
-    print(f"Test rows: {test_result.test_row_count}")
-    print(f"Trade rate: {test_result.trade_rate:.4f}")
-    print(f"Accuracy: {test_result.accuracy:.4f}")
-    print(f"Macro F1: {test_result.macro_f1:.4f}")
-    print(f"Directional Accuracy: {test_result.directional_accuracy:.4f}")
-    
-    # Save artifacts
-    run_dir = os.path.join(config.output_dir, run_id)
-    os.makedirs(run_dir, exist_ok=True)
-    
-    model_dir = os.path.join(run_dir, "model")
-    save_model_artifact(model_artifact, model_dir)
-    
-    manifest = {
-        "run_id": run_id,
-        "timestamp": run_timestamp.isoformat(),
-        "instrument": config.symbol,
-        "data_source": "raw_underlying_candles",
-        "raw_row_count": len(df_raw),
-        "eligible_row_count": report.eligible_rows,
-        "eligibility_report": {
-            "excluded_rows": report.excluded_rows,
-            "excluded_outside_session": report.excluded_outside_session,
-            "excluded_muhurat": report.excluded_muhurat,
-            "excluded_invalid_ohlc": report.excluded_invalid_ohlc,
-            "excluded_duplicates": report.excluded_duplicates,
-            "trading_days": report.trading_days,
-            "eligible_trading_days": report.eligible_trading_days,
-            "missing_interval_count": report.missing_interval_count
-        },
-        "eligibility_configuration": {
-            "session_timezone": config.session_timezone,
-            "session_start": config.session_start,
-            "session_end": config.session_end,
-            "include_muhurat": config.include_muhurat
-        },
-        "train_row_count": split_ds.summary['train_rows'],
-        "validation_row_count": split_ds.summary['validation_rows'],
-        "test_row_count": split_ds.summary['test_rows'],
-        "feature_count": len(FEATURE_NAMES),
-        "feature_names": FEATURE_NAMES,
-        "label_configuration": config.labeling_method,
-        "model_configuration": config.xgboost_params,
-        "selected_policy": {
-            "minimum_direction_probability": policy_result.selected_config.minimum_direction_probability,
-            "minimum_probability_margin": policy_result.selected_config.minimum_probability_margin
-        },
-        "validation_policy_metrics": {
-            "trade_rate": policy_result.validation_metrics.get("trade_rate"),
-            "macro_f1": policy_result.validation_metrics.get("macro_f1")
-        },
-        "final_test_metrics": {
-            "trade_rate": test_result.trade_rate,
-            "accuracy": test_result.accuracy,
-            "macro_f1": test_result.macro_f1,
-            "precision": test_result.precision,
-            "recall": test_result.recall,
-            "directional_accuracy": test_result.directional_accuracy,
-            "confusion_matrix": test_result.confusion_matrix,
-            "call_precision": test_result.call_precision,
-            "call_recall": test_result.call_recall,
-            "put_precision": test_result.put_precision,
-            "put_recall": test_result.put_recall,
-            "no_trade_precision": test_result.no_trade_precision,
-            "no_trade_recall": test_result.no_trade_recall
-        }
+def evaluate(models, frame, labels, positions, sessions, policy):
+    move, call = models.predict_scores(frame.iloc[positions])
+    decisions = confidence_decisions(move, call, positions, sessions.iloc[positions], policy)
+    true_move = labels != 2
+    return {
+        "policy": classification_metrics(labels, decisions),
+        "stage1": binary_metrics(true_move.astype(int), move, ["NO_TRADE", "MOVE"]),
+        "stage2": binary_metrics((labels[true_move] == 0).astype(int), call[true_move], ["PUT", "CALL"]),
+    }, pd.DataFrame({
+        "position": positions, "timestamp": frame.iloc[positions]["timestamp"].to_numpy(),
+        "session": sessions.iloc[positions].to_numpy(), "label": labels,
+        "move_score": move, "call_score": call, "prediction": decisions,
+    })
+
+
+def partition_positions(frame, sessions, config):
+    timestamp = pd.to_datetime(frame["timestamp"], utc=True)
+    finite = np.isfinite(frame[MODEL_INPUT_FEATURES].to_numpy(float)).all(axis=1)
+    # Future availability is eligibility only, never a model input.
+    groups = pd.Series(np.asarray(sessions), index=frame.index)
+    label_end = timestamp.groupby(groups).shift(-config.labels.horizon)
+    complete = (label_end - timestamp == pd.Timedelta(minutes=config.labels.horizon)).to_numpy()
+    past = timestamp.groupby(groups).shift(config.labels.lookback - 1)
+    complete = complete & (timestamp - past == pd.Timedelta(minutes=config.labels.lookback - 1)).to_numpy()
+    eligible = finite & complete
+    boundaries = {key: pd.Timestamp(getattr(config, key)) for key in
+                  ["train_end", "validation_start", "validation_end", "test_start"]}
+    if not (boundaries["train_end"] < boundaries["validation_start"] < boundaries["validation_end"] < boundaries["test_start"]):
+        raise ValueError("Chronological boundaries must strictly increase")
+    partitions = {
+        "train": np.flatnonzero(eligible & (timestamp <= boundaries["train_end"]) & (label_end < boundaries["validation_start"])),
+        "validation": np.flatnonzero(eligible & (timestamp >= boundaries["validation_start"])
+                                    & (timestamp <= boundaries["validation_end"]) & (label_end < boundaries["test_start"])),
+        "test": np.flatnonzero(eligible & (timestamp >= boundaries["test_start"])),
     }
-    
-    manifest_path = os.path.join(run_dir, "manifest.json")
-    with open(manifest_path, 'w') as f:
-        json.dump(make_json_serializable(manifest), f, indent=4)
-        
-    print("\nArtifacts saved:")
-    print(run_dir)
-    print("\n========================================")
-    print("TRAINING COMPLETE")
-    print("========================================")
+    if any(len(pos) == 0 for pos in partitions.values()):
+        raise ValueError("Every chronological partition must contain eligible rows")
+    return partitions
+
+
+def run_pipeline(config=None, cleanup_inventory=None):
+    config = config or TrainingConfig()
+    run_id = "breakout_classifier_" + str(uuid4())
+    run_dir = ROOT / config.output_dir / run_id
+    run_dir.mkdir(parents=True, exist_ok=False)
+    print("Starting", run_id, flush=True)
+    raw, frame, sessions, quality, fingerprint = prepare(config.symbol)
+    positions = partition_positions(frame, sessions, config)
+    print("Rows:", {key: len(pos) for key, pos in positions.items()}, flush=True)
+    # Supervision for model/policy selection is built without test-period prices.
+    prefix_end = int(np.searchsorted(pd.to_datetime(frame.timestamp, utc=True).dt.as_unit("ns").astype("int64"),
+                                    pd.Timestamp(config.test_start).value))
+    prefix_labels = label_breakouts(frame.iloc[:prefix_end], sessions.iloc[:prefix_end], config.labels)["label"]
+    train_pos, val_pos = positions["train"], positions["validation"]
+    y_train, y_val = prefix_labels[train_pos], prefix_labels[val_pos]
+    if np.any(y_train < 0) or np.any(y_val < 0):
+        raise ValueError("Invalid supervision in selected partitions")
+    best, candidates = None, []
+    for depth, trees in config.model_candidates:
+        print(f"Training two binary classifiers: depth={depth}, trees={trees}", flush=True)
+        models = EntryClassifiers().fit(frame.iloc[train_pos], y_train, max_depth=depth, n_estimators=trees)
+        move, call = models.predict_scores(frame.iloc[val_pos])
+        selected = select_confidence_policy(y_val, move, call, val_pos, sessions.iloc[val_pos], config.labels.horizon)
+        candidate = {"max_depth": depth, "n_estimators": trees, **selected}
+        candidates.append(candidate)
+        print("Validation:", {k: selected["metrics"][k] for k in
+                             ["signal_count", "signal_counts", "strict_directional_precision", "resolved_directional_precision"]}, flush=True)
+        if best is None or selected["selection_key"] > best["selection_key"]:
+            best = {**candidate, "models": models}
+    models = best.pop("models")
+    policy = ConfidencePolicy(**best["policy"])
+    models.save(run_dir / "model")
+    validation, val_predictions = evaluate(models, frame, y_val, val_pos, sessions, policy)
+    val_predictions.to_csv(run_dir / "validation_predictions.csv", index=False)
+    model_files = [run_dir / "model" / filename for filename in
+                   ["stage1_move.json", "stage2_direction.json", "metadata.json"]]
+    source_hashes = {str(p.relative_to(ROOT)): digest(p) for p in sorted((ROOT / "entry_ai").rglob("*.py"))}
+    frozen = {
+        "frozen_at_utc": datetime.now(timezone.utc).isoformat(),
+        "config": asdict(config), "selected_candidate": best,
+        "model_hashes": {p.name: digest(p) for p in model_files},
+        "source_hashes": source_hashes, "selection_data": "train and validation only",
+    }
+    save_json(run_dir / "frozen_selection.json", frozen)
+    # Frozen policy is always evaluated. No test-dependent retry or threshold adjustment.
+    print("Model and policy frozen; evaluating chronological test partition.", flush=True)
+    all_labels = label_breakouts(frame, sessions, config.labels)["label"]
+    test_pos = positions["test"]
+    test, test_predictions = evaluate(models, frame, all_labels[test_pos], test_pos, sessions, policy)
+    test_predictions.to_csv(run_dir / "test_predictions.csv", index=False)
+    reloaded = EntryClassifiers.load(run_dir / "model")
+    score_roundtrip = all(np.array_equal(a, b) for a, b in zip(
+        models.predict_scores(frame.iloc[test_pos]), reloaded.predict_scores(frame.iloc[test_pos])))
+    if not score_roundtrip:
+        raise RuntimeError("Saved models do not reproduce prediction scores")
+    split_details = {}
+    for name, pos in positions.items():
+        split_details[name] = {
+            "rows": len(pos), "first_timestamp": frame.iloc[pos[0]].timestamp,
+            "last_timestamp": frame.iloc[pos[-1]].timestamp,
+            "label_counts": np.bincount(all_labels[pos], minlength=3).tolist(),
+        }
+    manifest = {
+        "run_id": run_id, "status": "completed", "test_evaluated": True,
+        "architecture": "two_binary_market_classifiers", "symbol": config.symbol,
+        "data_source": "raw_underlying_candles", "raw_rows": len(raw), "cleaned_rows": len(frame),
+        "data_quality": quality, "data_feature_fingerprint": fingerprint,
+        "feature_storage": "in_memory_only; standalone verification rebuilds from database",
+        "cleanup": cleanup_inventory or {},
+        "config": asdict(config), "split": split_details, "label_order": ["CALL", "PUT", "NO_TRADE"],
+        "label_definition": "At candle close T, forecast a horizon-close displacement beyond the current lookback range, "
+            "at least max(minimum_move, atr_multiple * current_atr_pct), with minimum close-path efficiency. "
+            "Future closes supply labels only. This is market movement classification.",
+        "stage1_features": models.move_features, "stage2_features": models.direction_features,
+        "class_weights": models.class_weights, "training_rows": models.training_rows,
+        "class_counts": models.class_counts,
+        "selected_model": {"max_depth": best["max_depth"], "n_estimators": best["n_estimators"]},
+        "selected_policy": best["policy"], "policy_search": best["search"],
+        "validation_candidates": candidates,
+        "validation_metrics": validation["policy"], "final_test_metrics": test["policy"],
+        "stage1_validation": validation["stage1"], "stage1_test": test["stage1"],
+        "stage2_validation": validation["stage2"], "stage2_test": test["stage2"],
+        "validation_acceptance": acceptance(validation["policy"], validation["stage1"]),
+        "test_acceptance": acceptance(test["policy"], test["stage1"]),
+        "feature_importance": {name: dict(zip(columns, model.feature_importances_.tolist())) for name, columns, model in
+                               [("stage1", models.move_features, models.stage1), ("stage2", models.direction_features, models.stage2)]},
+        "saved_model_score_roundtrip_exact": score_roundtrip,
+        "source_hashes": source_hashes, "model_hashes": frozen["model_hashes"],
+        "selection_freeze_sha256": digest(run_dir / "frozen_selection.json"),
+        "prediction_hashes": {name: digest(run_dir / f"{name}_predictions.csv") for name in ["validation", "test"]},
+        "limitations": [
+            "Class-balanced logistic scores rank confidence; they are not calibrated natural-frequency probabilities.",
+            "Signal cooldown de-clusters alerts; it does not represent order execution.",
+            "Overall accuracy must be compared with the NO_TRADE baseline; strict precision includes NO_TRADE false positives.",
+            "Resolved precision excludes NO_TRADE labels and must not be presented as precision of all signals.",
+            "This historical test period was inspected in earlier experiments; a fresh prospective period is needed for unbiased performance confirmation.",
+            "Eligible evaluation rows require complete future supervision windows; live rows with missing future data cannot be evaluated retrospectively.",
+        ],
+    }
+    save_json(run_dir / "manifest.json", manifest)
+    from entry_ai.verify_classification_run import verify
+    verification = verify(run_dir, prepared=(frame, sessions, fingerprint))
+    manifest["acceptance_independently_verified"] = verification["acceptance_independently_verified"]
+    manifest["verification_checks"] = verification["integrity_checks"]
+    save_json(run_dir / "manifest.json", manifest)
+    print("Saved:", run_dir, flush=True)
+    print("Test:", test["policy"], flush=True)
+    print("Verified acceptance:", verification["test"]["acceptance"], flush=True)
+    return run_dir
+
 
 if __name__ == "__main__":
-    config = TrainingConfig()
-    try:
-        run_pipeline(config)
-    except Exception as e:
-        print(f"\n[FATAL ERROR] {e}")
-        sys.exit(1)
+    run_pipeline()

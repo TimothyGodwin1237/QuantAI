@@ -24,20 +24,9 @@ class Settings:
 
     underlyings: list[str] = None
     
-    target_pct: float = float(os.getenv("TARGET_PCT", "0.003"))
-    stop_pct: float = float(os.getenv("STOP_PCT", "0.0015"))
-    lookahead_candles: int = int(os.getenv("LOOKAHEAD_CANDLES", "15"))
-    
-    labeling_method: str = os.getenv("LABELING_METHOD", "triple_barrier")
-    tb_target_multiplier: float = float(os.getenv("TB_TARGET_MULTIPLIER", "3.0"))
-    tb_stop_multiplier: float = float(os.getenv("TB_STOP_MULTIPLIER", "1.5"))
-    tb_volatility_feature: str = os.getenv("TB_VOLATILITY_FEATURE", "realized_volatility_10")
-    
     session_gap_minutes: int = int(os.getenv("SESSION_GAP_MINUTES", "90"))
     
     random_seed: int = int(os.getenv("RANDOM_SEED", "42"))
-    
-    transaction_cost_pct: float = float(os.getenv("TRANSACTION_COST_PCT", "0.0005"))
     
     train_start: datetime = None
     train_end: datetime = None
@@ -64,9 +53,6 @@ class Settings:
             self.validation_end = parse_date(os.getenv("VALIDATION_END"))
             self.test_start = parse_date(os.getenv("TEST_START"))
             self.test_end = parse_date(os.getenv("TEST_END"))
-
-        if self.labeling_method not in ["fixed", "triple_barrier"]:
-            raise ValueError(f"Invalid labeling_method: {self.labeling_method}. Must be 'fixed' or 'triple_barrier'.")
 
 _settings = None
 

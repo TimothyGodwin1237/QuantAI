@@ -11,7 +11,6 @@ def add_price_features(df_out: pd.DataFrame, session_ids: pd.Series) -> None:
     lo = df_out['low']
     cl = df_out['close']
     
-    df_out['return_1'] = cl / cl.shift(1) - 1.0
     df_out['log_return_1'] = np.log(cl / cl.shift(1))
     
     # Normalized Price-Structure Features
@@ -26,8 +25,3 @@ def add_price_features(df_out: pd.DataFrame, session_ids: pd.Series) -> None:
     
     # lower_wick = (min(open, close) - low) / close
     df_out['lower_wick'] = (np.minimum(op, cl) - lo) / cl
-
-    # Rolling Returns reset at session boundaries
-    df_out['rolling_return_5'] = df_out.groupby(session_ids)['close'].transform(lambda x: x / x.shift(5) - 1.0)
-    df_out['rolling_return_10'] = df_out.groupby(session_ids)['close'].transform(lambda x: x / x.shift(10) - 1.0)
-    df_out['rolling_return_20'] = df_out.groupby(session_ids)['close'].transform(lambda x: x / x.shift(20) - 1.0)

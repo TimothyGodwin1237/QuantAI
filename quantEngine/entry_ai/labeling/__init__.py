@@ -1,3 +1,4 @@
-# Expose the public API for the labeling package
-from .label_generator import generate_entry_labels
-from .label_config import LABEL_MAP, LABEL_MAP_INVERSE, CALL, PUT, NO_TRADE
+from .breakout import BreakoutConfig, label_breakouts
+from .label_config import CALL, PUT, NO_TRADE, LABEL_MAP, LABEL_MAP_INVERSE
+
+__all__ = ["BreakoutConfig", "label_breakouts", "CALL", "PUT", "NO_TRADE", "LABEL_MAP", "LABEL_MAP_INVERSE"]

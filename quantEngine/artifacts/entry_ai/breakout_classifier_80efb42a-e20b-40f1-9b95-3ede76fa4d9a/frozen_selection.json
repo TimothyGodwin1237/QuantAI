@@ -1,0 +1,259 @@
+{
+  "frozen_at_utc": "2026-10-20T08:20:28.835463+00:00",
+  "config": {
+    "symbol": "NIFTY",
+    "labels": {
+      "horizon": 20,
+      "lookback": 20,
+      "minimum_move": 0.0015,
+      "atr_multiple": 2.5,
+      "minimum_efficiency": 0.3
+    },
+    "train_end": "2024-08-07T06:39:00Z",
+    "validation_start": "2024-08-07T07:10:00Z",
+    "validation_end": "2025-08-01T05:13:00Z",
+    "test_start": "2025-08-01T05:44:00Z",
+    "model_candidates": [
+      [
+        2,
+        180
+      ],
+      [
+        3,
+        180
+      ],
+      [
+        2,
+        260
+      ],
+      [
+        3,
+        260
+      ]
+    ],
+    "output_dir": "artifacts/entry_ai"
+  },
+  "selected_candidate": {
+    "max_depth": 2,
+    "n_estimators": 180,
+    "policy": {
+      "move_threshold": 0.5,
+      "call_threshold": 0.8304646253585816,
+      "put_threshold": 0.842114269733429,
+      "minimum_direction_margin": 0.15,
+      "cooldown_bars": 20
+    },
+    "metrics": {
+      "rows": 69031,
+      "accuracy": 0.8727673074415843,
+      "macro_f1": 0.31719488654402195,
+      "macro_precision": 0.40288935248242375,
+      "macro_recall": 0.3355934812135713,
+      "signal_count": 247,
+      "signal_rate": 0.003578102591589286,
+      "signal_counts": {
+        "CALL": 163,
+        "PUT": 84
+      },
+      "strict_directional_precision": 0.17813765182186234,
+      "resolved_directional_precision": 0.9361702127659575,
+      "resolved_signal_count": 47,
+      "opposite_direction_error_rate": 0.012145748987854251,
+      "no_trade_label_signal_count": 200,
+      "no_trade_baseline": 0.8750271617099564,
+      "confusion_matrix": [
+        [
+          33,
+          1,
+          4376
+        ],
+        [
+          2,
+          11,
+          4204
+        ],
+        [
+          128,
+          72,
+          60204
+        ]
+      ],
+      "label_distribution": {
+        "CALL": 0.06388434181744433,
+        "PUT": 0.061088496472599264,
+        "NO_TRADE": 0.8750271617099564
+      },
+      "per_class": {
+        "CALL": {
+          "precision": 0.20245398773006135,
+          "recall": 0.007482993197278911,
+          "f1": 0.014432538814782419,
+          "support": 4410,
+          "predicted_count": 163
+        },
+        "PUT": {
+          "precision": 0.13095238095238096,
+          "recall": 0.002608489447474508,
+          "f1": 0.005115089514066495,
+          "support": 4217,
+          "predicted_count": 84
+        },
+        "NO_TRADE": {
+          "precision": 0.875261688764829,
+          "recall": 0.9966889609959605,
+          "f1": 0.9320370313032169,
+          "support": 60404,
+          "predicted_count": 68784
+        }
+      }
+    },
+    "selection_key": [
+      1,
+      1,
+      -0.0,
+      0.831278103247314,
+      47
+    ],
+    "search": {
+      "selection_data": "validation_only",
+      "quantiles": [
+        0.5,
+        0.65,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.925,
+        0.95,
+        0.96,
+        0.97,
+        0.98,
+        0.99
+      ],
+      "fixed_thresholds": {
+        "move": [
+          0.55,
+          0.555,
+          0.575,
+          0.6
+        ],
+        "call": [
+          0.625,
+          0.65,
+          0.66,
+          0.675,
+          0.7
+        ],
+        "put": [
+          0.625,
+          0.65,
+          0.66,
+          0.675,
+          0.7
+        ]
+      },
+      "candidates_evaluated": 3136,
+      "coverage_feasible_candidates": 234,
+      "buffer_feasible_candidates": 126,
+      "passing_buffered_candidates": 109,
+      "threshold_grids": {
+        "move": [
+          0.5,
+          0.519294798374176,
+          0.5467758476734161,
+          0.55,
+          0.555,
+          0.5594232678413391,
+          0.5734815299510956,
+          0.575,
+          0.5943042039871216,
+          0.6,
+          0.606390044093132,
+          0.6185985505580902,
+          0.6243921160697937,
+          0.6306091606616974,
+          0.6387748599052429,
+          0.6519080996513367
+        ],
+        "call": [
+          0.575,
+          0.5961276292800903,
+          0.625,
+          0.6266898512840271,
+          0.65,
+          0.6582920551300049,
+          0.66,
+          0.675,
+          0.7,
+          0.7174500524997711,
+          0.7526214838027955,
+          0.7868594646453851,
+          0.8304646253585816,
+          0.8675944805145264
+        ],
+        "put": [
+          0.575,
+          0.5810971856117249,
+          0.621186375617981,
+          0.625,
+          0.65,
+          0.66,
+          0.6625546216964722,
+          0.675,
+          0.7,
+          0.7131505012512207,
+          0.7361115217208863,
+          0.7697256803512568,
+          0.8087717175483703,
+          0.842114269733429
+        ]
+      },
+      "minimum_signal_count": 150,
+      "maximum_signal_count": 300,
+      "minimum_direction_share": 0.25,
+      "minimum_validation_signal_count": 200,
+      "minimum_validation_resolved_signal_count": 45,
+      "preferred_validation_signal_count": 250,
+      "minimum_direction_margin": 0.15,
+      "ranking": "buffered accuracy/precision pass; validation buffers; deficit; resolved precision Wilson bound + 0.05 strict precision - 0.10 distance from 250 signals / 50",
+      "coverage_constraint_satisfied": true,
+      "validation_buffers_satisfied": true
+    }
+  },
+  "model_hashes": {
+    "stage1_move.json": "6688224dc69007567c259f54e7616142972ccfd4335a121a80d151100ef5a190",
+    "stage2_direction.json": "59d21e27a8daac49d4044614559e288bff5dd1f3cfade26009e49606a010cc2c",
+    "metadata.json": "2cc8a03cb6bafa07c3bf6619bbf8dd9fa6bd3207785e1c875d3178d0116d9395"
+  },
+  "source_hashes": {
+    "entry_ai\\artifacts.py": "ad99bd3eec49302436082493a5aeee7b2d3d0101f9216f7551b1f4054775cecc",
+    "entry_ai\\config\\__init__.py": "9e6521cce3c40ba440d9d866d0a9d0b6b5aa2f59a00b09cd397a8300b12801a8",
+    "entry_ai\\config\\training_config.py": "2df23a6bb67a73ab93e2f1e8b843af287a70b967d689fb79bf540c5418e4ac92",
+    "entry_ai\\data\\__init__.py": "ae4c874db9bbbf13457610216fca8f972e9e0c21ee164a8c5d591697497265f5",
+    "entry_ai\\data\\data_quality.py": "84cf92966ad06c1f9e982209a9a353643121714baea987915b4c3d92d6fa2ae8",
+    "entry_ai\\data\\historical.py": "2f32f8951419c8d7b4d7642b997b2eaf5256fa26000a49edf78597ec2839ef7b",
+    "entry_ai\\data\\training_data_filter.py": "0c2b26dd24fe37e63dd6acbb3d21463935b3b0748757c86849c3df999398c818",
+    "entry_ai\\decision\\__init__.py": "470712371110d967c9c739055a4e4e5df87fddbdde63b5c5d9b1317d165fda94",
+    "entry_ai\\decision\\classification_policy.py": "8b7c17f40925e39caefa379465b058971f1e70aab3faf6d21fdb4ae2c4a356b9",
+    "entry_ai\\evaluation\\__init__.py": "4cc51f2ee841db08c696960a28f20f36cc27a5473a8f6210222cc9f790d9ef4b",
+    "entry_ai\\evaluation\\classification.py": "854be6010cc922789cc5e40347b54e7557f4e010b9292534dec6acbd7aba66db",
+    "entry_ai\\features\\__init__.py": "0bd3882eda84e3cc810877d5831f21346d2d7c0a2f2a5a475a912af0221a6129",
+    "entry_ai\\features\\classification.py": "42248d34b2381a4ed89270d9e3cdde254e41ce1a553cafc704692bcd18439212",
+    "entry_ai\\features\\feature_generator.py": "805d5fda0e07ef25ff5fd95d03fd8a2b7babc7e03be32691a4ba4e6c180098f5",
+    "entry_ai\\features\\momentum.py": "34fc995d6e2385a09ffc1c4cb39bd6b6cd8140df8db612999e78fe4ee6a5fb16",
+    "entry_ai\\features\\price.py": "510565927f55050f4fd71e39002f1bee78f86b04785115be57e9c1341eb8d764",
+    "entry_ai\\features\\regime.py": "4f565bb0179011ee970c6e207ffae4b611c24873ee77480f1facc35f8144ef3a",
+    "entry_ai\\features\\specialist.py": "99e207535c7a3a57a2851c05e002bac83e3d45ab0031b7b97953fd2f63eaffb5",
+    "entry_ai\\features\\trend.py": "b921cb1d3e8cb1823036c0e20b615e92dd1a3e557e2b8d5584d31201a8e8da4b",
+    "entry_ai\\features\\volatility.py": "cebf27fd82ce849fa210bbbe80f4fba17cc0ccf72ba58c85bc66ac6caefe9ddd",
+    "entry_ai\\labeling\\__init__.py": "a0e77b8cef9aa349e9b552140b3d31e4221cb83459b67f57c0860c65c5a68265",
+    "entry_ai\\labeling\\breakout.py": "4f860d6803ffe28e9a4f056450857c7f7b11be5453e2e13c274e25d1f53cc705",
+    "entry_ai\\labeling\\label_config.py": "ba201205699a34c978ce11e6f3c13371d972cee3968a181dc09c25857f2b816d",
+    "entry_ai\\session_utils.py": "303c1596894dbeff9c7848ad3f5d4c0e00c264fe2896ffccc513c77ab9c3f377",
+    "entry_ai\\train.py": "5b6054ab46717d59fefb0e3233116bd9fe2784ca9644f16e2918081a78457906",
+    "entry_ai\\training\\__init__.py": "9a521710245ae2b37ea0521dbf9e62fcb1973b79c38c799b94e0b85a68b981e4",
+    "entry_ai\\training\\classifiers.py": "9ae04baf4d457e0b7c5e67ce4d0eaa03537bc518c1afd73e3d69a6dac7dee36f",
+    "entry_ai\\verify_classification_run.py": "d2009eb2ec14f4f1f748e10aa77afd482b52b034e703d83dadbcfe5caf67dda5"
+  },
+  "selection_data": "train and validation only"
+}

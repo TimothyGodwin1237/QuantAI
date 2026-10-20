@@ -1,4 +1,3 @@
-import pytest
 from db.connection import health_check, get_engine
 from sqlalchemy import text
 

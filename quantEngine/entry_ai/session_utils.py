@@ -6,8 +6,7 @@ def assign_session_id(df: pd.DataFrame) -> pd.Series:
     Assigns a deterministic session_id to each candle.
     A session is a contiguous sequence of trading candles.
     
-    A new session boundary is identified ONLY if:
-    The time gap between consecutive candles > SESSION_GAP_MINUTES.
+    A new session starts after SESSION_GAP_MINUTES or a Muhurat flag change.
     
     This function sorts the data chronologically before calculating gaps.
     
@@ -36,6 +35,8 @@ def assign_session_id(df: pd.DataFrame) -> pd.Series:
 
     # Identify boundaries: Time gap exceeds threshold
     gap_boundary = time_diffs > gap_threshold
+    if "is_muhurat" in df_sorted:
+        gap_boundary |= df_sorted["is_muhurat"].ne(df_sorted["is_muhurat"].shift())
     
     # The first row is always the start of a session
     gap_boundary.iloc[0] = True

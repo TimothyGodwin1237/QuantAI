@@ -107,39 +107,11 @@ def _calc_adx(high: pd.Series, low: pd.Series, close: pd.Series, window: int) ->
     return adx
 
 def add_trend_features(df_out: pd.DataFrame, session_ids: pd.Series) -> None:
-    """
-    In-place calculation of trend features.
-    Required inputs: 'open', 'high', 'low', 'close'
-    """
-    hi = df_out['high']
-    lo = df_out['low']
-    cl = df_out['close']
-
-    df_out['sma_5'] = cl.rolling(5).mean()
-    df_out['sma_10'] = cl.rolling(10).mean()
-    df_out['sma_20'] = cl.rolling(20).mean()
-    df_out['sma_50'] = cl.rolling(50).mean()
-    
-    df_out['ema_5'] = cl.ewm(span=5, adjust=False).mean()
-    df_out['ema_10'] = cl.ewm(span=10, adjust=False).mean()
-    df_out['ema_20'] = cl.ewm(span=20, adjust=False).mean()
-    df_out['ema_50'] = cl.ewm(span=50, adjust=False).mean()
-    
-    df_out['price_vs_sma_20'] = (cl - df_out['sma_20']) / df_out['sma_20']
-    df_out['price_vs_ema_20'] = (cl - df_out['ema_20']) / df_out['ema_20']
-    
-    # EMA relationships (state features, 1 when EMA_fast > EMA_slow, not crossover events)
-    df_out['ema_cross_5_10'] = (df_out['ema_5'] > df_out['ema_10']).astype(float)
-    df_out['ema_cross_10_20'] = (df_out['ema_10'] > df_out['ema_20']).astype(float)
-    
-    ema_12 = cl.ewm(span=12, adjust=False).mean()
-    ema_26 = cl.ewm(span=26, adjust=False).mean()
-    df_out['macd'] = ema_12 - ema_26
-    df_out['macd_signal'] = df_out['macd'].ewm(span=9, adjust=False).mean()
-    df_out['macd_histogram'] = df_out['macd'] - df_out['macd_signal']
-    
-    # ADX (Session Reset)
-    adx_chunks = []
-    for _, group in df_out.groupby(session_ids):
-        adx_chunks.append(_calc_adx(group['high'], group['low'], group['close'], 14))
-    df_out['adx_14'] = pd.concat(adx_chunks)
+    close = df_out["close"]
+    df_out["sma_20"] = close.rolling(20).mean()
+    df_out["macd"] = close.ewm(span=12, adjust=False).mean() - close.ewm(span=26, adjust=False).mean()
+    signal = df_out["macd"].ewm(span=9, adjust=False).mean()
+    df_out["macd_histogram"] = df_out["macd"] - signal
+    chunks = [_calc_adx(group["high"], group["low"], group["close"], 14)
+              for _, group in df_out.groupby(session_ids)]
+    df_out["adx_14"] = pd.concat(chunks)

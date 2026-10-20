@@ -1,4 +1,4 @@
 from .feature_generator import generate_features
-from .feature_config import FEATURE_NAMES
+from .classification import MODEL_INPUT_FEATURES
 
-__all__ = ["generate_features", "FEATURE_NAMES"]
+__all__ = ["generate_features", "MODEL_INPUT_FEATURES"]

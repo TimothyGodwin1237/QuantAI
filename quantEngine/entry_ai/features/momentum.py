@@ -64,10 +64,5 @@ def add_momentum_features(df_out: pd.DataFrame, session_ids: pd.Series) -> None:
     In-place calculation of momentum features.
     Required inputs: 'close'
     """
-    cl = df_out['close']
-
-    df_out['momentum_10'] = cl - cl.shift(10)
-    df_out['roc_10'] = (cl - cl.shift(10)) / cl.shift(10) * 100.0
-
     # Session-reset features
     df_out['rsi_14'] = df_out.groupby(session_ids, group_keys=False)['close'].apply(lambda x: _calc_rsi(x, 14))
