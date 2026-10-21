@@ -92,3 +92,29 @@
 .glow-call {
   animation: signal-glow 2s infinite;
 }
+
+/* Split panels size to their columns, with controls above a scrollable table. */
+.monitor-table-compact > div:first-child,
+.monitor-table-compact > div:has(input[type="text"]) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 12px;
+}
+.monitor-table-compact > div:first-child > div {
+  flex-wrap: wrap;
+}
+.monitor-table-compact table {
+  table-layout: auto;
+}
+.monitor-table-compact th,
+.monitor-table-compact td {
+  white-space: nowrap;
+  padding: 10px 12px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.monitor-table-compact > div.overflow-x-auto {
+  max-height: 380px;
+}

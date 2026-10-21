@@ -20,7 +20,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 
-export default function TableView({ candles = [], dailySummaries = [], aiModelMeta, onSelectCandle }) {
+export default function TableView({ candles = [], dailySummaries = [], aiModelMeta, onSelectCandle, compact = false }) {
   // Granularity Mode Toggle: 'CANDLE' (1-min) or 'DAY' (Daily aggregated)
   const [tableGranularity, setTableGranularity] = useState('CANDLE'); // 'CANDLE' or 'DAY'
 
@@ -191,7 +191,7 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
   const totalNoTrade = candles.filter((c) => c.ai_signal === 'NO_TRADE').length;
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl backdrop-blur-md">
+    <div className={`${compact ? 'monitor-table-compact' : ''} bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl backdrop-blur-md`}>
       
       {/* Top Header: Granularity Mode Switcher [ Candle View ] vs [ Day View ] */}
       <div className="p-4 sm:p-5 border-b border-slate-800 bg-slate-950/60 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">

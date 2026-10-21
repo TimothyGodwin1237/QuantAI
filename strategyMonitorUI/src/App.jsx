@@ -21,7 +21,7 @@ export default function App() {
   useEffect(() => { if (!candles.length) setChartFocus(null); }, [candles.length]);
   const showCandle = candle => {
     setChartFocus({ timestamp: candle.timestamp, request: Date.now() });
-    setActiveView('CHART');
+    setActiveView(view => view === 'SPLIT' ? 'SPLIT' : 'CHART');
   };
   useEffect(() => { fetchHealth().then(h => setDbCount(h.database?.candleCount || 0)).catch(() => {}); }, []);
   const summary = useMemo(() => {
@@ -42,7 +42,7 @@ export default function App() {
   const last = candles.at(-1);
   return <div className="min-h-screen bg-[#080C14] text-slate-100">
     <Header mode={mode} setMode={setMode} apiOnline={connected} dbCandleCount={dbCount} />
-    <main className="max-w-7xl mx-auto p-4 lg:p-8">
+    <main className={`${activeView === 'SPLIT' ? 'max-w-[1800px]' : 'max-w-7xl'} mx-auto p-4 lg:p-8`}>
       {error && <div role="alert" className="bg-rose-950 border border-rose-500 p-4 rounded-xl mb-4">{error}
         {!connected && <button className="ml-4 underline" onClick={stream.reconnect}>Reconnect</button>}</div>}
       {mode === 'OFFLINE' ? <OfflineControlPanel fromDate={fromDate} setFromDate={setFromDate} toDate={toDate} setToDate={setToDate}
@@ -59,9 +59,11 @@ export default function App() {
       <MetricsCards candles={candles} summary={summary} />
       <PipelineLog key={mode} candles={candles} onSelectCandle={showCandle} />
       <ViewToggle activeView={activeView} setActiveView={setActiveView} candleCount={candles.length} onExportCsv={exportCsv} />
-      <div className={activeView === 'SPLIT' ? 'grid xl:grid-cols-2 gap-4' : ''}>
-        {activeView !== 'TABLE' && <ErrorBoundary title="Chart error"><ChartView candles={candles} focus={chartFocus} /></ErrorBoundary>}
-        {activeView !== 'CHART' && <ErrorBoundary title="Table error"><TableView candles={candles} aiModelMeta={model} onSelectCandle={showCandle} /></ErrorBoundary>}
+      <div className={activeView === 'SPLIT' ? 'grid min-[1400px]:grid-cols-[minmax(0,0.45fr)_minmax(0,0.55fr)] gap-5 items-start' : ''}>
+        {activeView !== 'TABLE' && <div className="min-w-0"><ErrorBoundary title="Chart error"><ChartView candles={candles} focus={chartFocus} /></ErrorBoundary></div>}
+        <div className={activeView === 'CHART' ? 'hidden' : 'min-w-0'}>
+          <ErrorBoundary title="Table error"><TableView candles={candles} aiModelMeta={model} onSelectCandle={showCandle} compact={activeView === 'SPLIT'} /></ErrorBoundary>
+        </div>
       </div>
     </main>
   </div>;

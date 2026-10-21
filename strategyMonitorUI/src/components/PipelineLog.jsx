@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-function PipelineEntry({ candle: c, onSelectCandle }) {
+function PipelineEntry({ candle: c, onSelectCandle, expansion }) {
   const signal = c.pipeline_trace?.final_signal ?? c.ai_signal ?? 'NO_TRADE';
-  const [expanded, setExpanded] = useState(signal === 'CALL' || signal === 'PUT');
+  const [expanded, setExpanded] = useState(expansion?.expanded ?? (signal === 'CALL' || signal === 'PUT'));
+  useEffect(() => { if (expansion) setExpanded(expansion.expanded); }, [expansion]);
   const color = signal === 'CALL' ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
     : signal === 'PUT' ? 'bg-rose-950 text-rose-300 border-rose-700'
       : 'bg-slate-800 text-slate-300 border-slate-600';
@@ -33,6 +34,7 @@ export default function PipelineLog({ candles, onSelectCandle }) {
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(null);
   const [filter, setFilter] = useState('ALL');
+  const [expansion, setExpansion] = useState(null);
   const signalOf = c => c.pipeline_trace?.final_signal ?? c.ai_signal;
   const counts = candles.reduce((out, c) => { const signal = signalOf(c); if (signal in out) out[signal]++; return out; }, { CALL: 0, PUT: 0 });
   const signals = candles.filter(c => ['CALL', 'PUT'].includes(signalOf(c)));
@@ -44,6 +46,8 @@ export default function PipelineLog({ candles, onSelectCandle }) {
     {open && <div className="px-4 pb-4">
       <p className="text-sm text-slate-400 mb-3">Python execution trace: model-input features, Stage 1 output, Stage 2 output, and policy decision. Arrays show this candle's slice of the native outputs. Skipped stages are marked explicitly.</p>
       <div className="flex gap-4 items-center mb-3 text-sm">
+        <button className="px-3 py-2 rounded bg-slate-800 hover:bg-slate-700" onClick={() => setExpansion({ expanded: true })}>Expand all</button>
+        <button className="px-3 py-2 rounded bg-slate-800 hover:bg-slate-700" onClick={() => setExpansion({ expanded: false })}>Collapse all</button>
         <span className="text-emerald-300">CALL {counts.CALL}</span><span className="text-rose-300">PUT {counts.PUT}</span>
         <label>Show <select aria-label="Pipeline signal filter" value={filter} onChange={e => { setFilter(e.target.value); setPage(null); }} className="bg-slate-800 p-2 rounded">
           <option value="ALL">All pipeline results</option><option value="SIGNALS">CALL / PUT only</option>
@@ -55,7 +59,7 @@ export default function PipelineLog({ candles, onSelectCandle }) {
         <p className="text-xs text-slate-400 mb-2">Signals stay here even when the chronological log advances to another page.</p>
         <div className="max-h-[480px] overflow-auto">
           {!signals.length && <p className="text-slate-400 text-sm">No CALL or PUT has passed the model policy yet.</p>}
-          {signals.map(c => <PipelineEntry key={c.timestamp} candle={c} onSelectCandle={onSelectCandle} />)}
+          {signals.map(c => <PipelineEntry key={c.timestamp} candle={c} onSelectCandle={onSelectCandle} expansion={expansion} />)}
         </div>
       </section>}
       <h3 className="font-semibold mb-2">Chronological pipeline log</h3>
@@ -68,7 +72,7 @@ export default function PipelineLog({ candles, onSelectCandle }) {
       <div className="max-h-[480px] overflow-auto" data-testid="pipeline-log">
         {!candles.length && <p className="text-slate-500">Waiting for pipeline output.</p>}
         {!!candles.length && !visible.length && <p className="text-slate-400">No CALL or PUT signals generated so far.</p>}
-        {visible.slice(current * 50, current * 50 + 50).map(c => <PipelineEntry key={c.timestamp} candle={c} onSelectCandle={onSelectCandle} />)}
+        {visible.slice(current * 50, current * 50 + 50).map(c => <PipelineEntry key={c.timestamp} candle={c} onSelectCandle={onSelectCandle} expansion={expansion} />)}
       </div>
     </div>}
   </details>;
