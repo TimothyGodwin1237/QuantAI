@@ -7,9 +7,15 @@ class TrainingConfig:
     symbol: str = "NIFTY"
     labels: BreakoutConfig = field(default_factory=BreakoutConfig)
     # Preserve historical chronological partitions, with a full horizon purge.
-    train_end: str = "2024-08-07T06:39:00Z"
-    validation_start: str = "2024-08-07T07:10:00Z"
-    validation_end: str = "2025-08-01T05:13:00Z"
-    test_start: str = "2025-08-01T05:44:00Z"
+    train_end: str = "2026-01-02T15:30:00+05:30"
+    validation_start: str = "2026-01-03T09:15:00+05:30"
+    validation_end: str = "2026-04-30T15:30:00+05:30"
+    test_start: str = "2026-05-01T09:15:00+05:30"
     model_candidates: tuple = ((2, 180), (3, 180), (2, 260), (3, 260))
     output_dir: str = "artifacts/entry_ai"
+    
+    # OLD
+    # train_end: str = "2024-08-07T06:39:00Z"
+    # validation_start: str = "2024-08-07T07:10:00Z"
+    # validation_end: str = "2025-08-01T05:13:00Z"
+    # test_start: str = "2025-08-01T05:44:00Z"
