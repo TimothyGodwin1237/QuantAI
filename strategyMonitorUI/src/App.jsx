@@ -7,12 +7,19 @@ import TableView from './components/TableView';
 import ChartView from './components/ChartView';
 import PipelineLog from './components/PipelineLog';
 import ErrorBoundary from './components/ErrorBoundary';
-import { fetchHealth } from './services/api';
+import { fetchHealth, fetchModels } from './services/api';
 import { useCandleStream } from './hooks/useCandleStream';
 
 export default function App() {
   const [mode, setMode] = useState('OFFLINE');
   const [activeView, setActiveView] = useState('CHART');
+  const [models, setModels] = useState([]), [modelId, setModelId] = useState('');
+  const [modelError, setModelError] = useState(null);
+  const refreshModels = () => fetchModels().then(({ models: available }) => {
+    setModels(available); setModelError(null);
+    setModelId(previous => available.some(m => m.id === previous) ? previous : available[0]?.id || '');
+  }).catch(error => setModelError(error.message));
+  useEffect(() => { refreshModels(); }, []);
   const [chartFocus, setChartFocus] = useState(null);
   const [fromDate, setFromDate] = useState('2024-08-08'), [toDate, setToDate] = useState('2024-08-12');
   const [speed, setSpeed] = useState(50), [dbCount, setDbCount] = useState(0);
@@ -46,8 +53,9 @@ export default function App() {
       {error && <div role="alert" className="bg-rose-950 border border-rose-500 p-4 rounded-xl mb-4">{error}
         {!connected && <button className="ml-4 underline" onClick={stream.reconnect}>Reconnect</button>}</div>}
       {mode === 'OFFLINE' ? <OfflineControlPanel fromDate={fromDate} setFromDate={setFromDate} toDate={toDate} setToDate={setToDate}
+        models={models} modelId={modelId} setModelId={setModelId} refreshModels={refreshModels} modelError={modelError}
         speed={speed} setSpeed={value => { setSpeed(value); if (connected) send({ action: 'speed', speed: value }); }} status={status} connected={connected}
-        onPlay={() => send({ action: 'play', from_date: fromDate, to_date: toDate, symbol: 'NIFTY', speed })}
+        onPlay={() => send({ action: 'play', from_date: fromDate, to_date: toDate, symbol: 'NIFTY', speed, model_id: modelId })}
         onPause={() => send({ action: 'pause' })} onStop={() => send({ action: 'stop' })} />
         : <div className="p-4 mb-4 bg-slate-900 rounded-xl">Live closed-candle stream | {connected ? 'Connected; waiting for broker adapter candles' : 'Disconnected'}</div>}
       <div className="mb-4 p-4 bg-slate-900 border border-slate-800 rounded-xl flex flex-wrap gap-6" aria-live="polite">

@@ -11,3 +11,4 @@ async function get(path) {
 }
 export const fetchHealth = () => get('health');
 export const fetchDateBounds = () => get('date-bounds');
+export const fetchModels = () => get('models');

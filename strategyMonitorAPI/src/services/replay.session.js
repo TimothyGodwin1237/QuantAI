@@ -11,7 +11,7 @@ class ReplaySession {
   constructor(socket, dependencies = {}) {
     this.socket = socket;
     this.repository = dependencies.repository || repository;
-    this.createPipeline = dependencies.createPipeline || (() => new CandlePipeline());
+    this.createPipeline = dependencies.createPipeline || (modelId => new CandlePipeline(modelId));
     this.epoch = 0; this.state = 'idle'; this.speed = 50; this.position = 0;
     this.rows = []; this.pending = []; this.timer = null; this.busy = false;
   }
@@ -35,7 +35,7 @@ class ReplaySession {
       const [rows, seed] = await Promise.all([this.repository.loadRange(range), this.repository.loadWarmup(range.from)]);
       if (epoch !== this.epoch) return;
       this.rows = rows;
-      this.pipeline = this.createPipeline();
+      this.pipeline = this.createPipeline(input.model_id);
       await this.pipeline.init(seed);
       if (epoch !== this.epoch) return;
       this.send('ready', { model: this.pipeline.model, total: rows.length,

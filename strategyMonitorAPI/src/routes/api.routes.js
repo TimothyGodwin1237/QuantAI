@@ -4,6 +4,10 @@ const { getHistoricalCandles } = require('../controllers/candles.controller');
 const { getHealth, getDateBounds } = require('../controllers/status.controller');
 const live = require('../services/live.service');
 const router = express.Router();
+router.get('/models', (req, res) => {
+  try { res.json({ models: require('../services/signals.service').listModels() }); }
+  catch (error) { res.status(500).json({ error: error.message }); }
+});
 router.get('/health', getHealth);
 router.get('/date-bounds', getDateBounds);
 router.get('/historical-candles', getHistoricalCandles);
