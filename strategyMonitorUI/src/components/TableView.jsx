@@ -20,7 +20,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 
-export default function TableView({ candles = [], dailySummaries = [], aiModelMeta }) {
+export default function TableView({ candles = [], dailySummaries = [], aiModelMeta, onSelectCandle }) {
   // Granularity Mode Toggle: 'CANDLE' (1-min) or 'DAY' (Daily aggregated)
   const [tableGranularity, setTableGranularity] = useState('CANDLE'); // 'CANDLE' or 'DAY'
 
@@ -28,7 +28,7 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
-  const [sortOrder, setSortOrder] = useState('asc'); // asc or desc
+  const [sortOrder, setSortOrder] = useState('desc'); // asc or desc
   const [showLogicGuide, setShowLogicGuide] = useState(false);
 
   // Compute local daily aggregated list if dailySummaries from backend is empty
@@ -275,51 +275,11 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
 
       </div>
 
-      {/* AI Signal Origin & Decision Logic Guide Banner */}
-      {showLogicGuide && (
-        <div className="border-b border-slate-800/80 bg-slate-950/80 p-4 animate-fade-in text-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-bold text-white flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-cyan-400" />
-              QuantEngine Entry AI Policy &middot; <code>{aiModelMeta?.modelRunId || 'model_20_10_2026_161105_982113'}</code>
-            </span>
-            <span className="text-slate-400 font-mono text-[11px]">
-              Two-Stage Binary XGBoost Classifiers
-            </span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-800/60">
-            <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/30">
-              <div className="font-bold text-emerald-400 mb-0.5">🟩 CALL Signal (Label 0)</div>
-              <div className="font-mono text-[11px] text-slate-300">
-                Stage 1 Move ≥ <strong>0.50</strong> &middot; Stage 2 Call ≥ <strong>0.830</strong>
-              </div>
-              <div className="text-[10px] text-emerald-400/80 mt-1">
-                Source: Pre-computed model inference from test / validation partitions.
-              </div>
-            </div>
-
-            <div className="p-3 rounded-xl bg-rose-950/20 border border-rose-500/30">
-              <div className="font-bold text-rose-400 mb-0.5">🟥 PUT Signal (Label 1)</div>
-              <div className="font-mono text-[11px] text-slate-300">
-                Stage 1 Move ≥ <strong>0.50</strong> &middot; Stage 2 Put ≥ <strong>0.842</strong> (Call ≤ 0.158)
-              </div>
-              <div className="text-[10px] text-rose-400/80 mt-1">
-                Source: Pre-computed model inference from test / validation partitions.
-              </div>
-            </div>
-
-            <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
-              <div className="font-bold text-slate-300 mb-0.5">⬜ NO_TRADE (Label 2)</div>
-              <div className="font-mono text-[11px] text-slate-400">
-                Stage 1 Move &lt; <strong>0.50</strong> (No breakout) or margin &lt; <strong>0.15</strong>
-              </div>
-              <div className="text-[10px] text-slate-500 mt-1">
-                Source: Default market state when risk conditions or cooldown fail.
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {showLogicGuide && <div className="p-4 text-xs bg-slate-950 text-slate-300">
+        <p>Computed by the shared closed-candle pipeline ? {aiModelMeta?.modelRunId || candles.at(-1)?.model_name || 'Waiting for model'}</p>
+        <p>MOVE ? {aiModelMeta?.policy?.move_threshold ?? '?'} ? CALL ? {aiModelMeta?.policy?.call_threshold?.toFixed(3) ?? '?'} ? PUT ? {aiModelMeta?.policy?.put_threshold?.toFixed(3) ?? '?'}</p>
+        <p>Direction margin ? {aiModelMeta?.policy?.minimum_direction_margin ?? '?'} ? Cooldown {aiModelMeta?.policy?.cooldown_bars ?? '?'} bars. Unavailable features produce NO_TRADE.</p>
+      </div>}
 
       {/* Table Filters & Search Toolbar */}
       <div className="p-4 border-b border-slate-800 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-slate-950/40">
@@ -615,13 +575,15 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
                   const isPut = c.ai_signal === 'PUT';
                   const isBullishCandle = c.close >= c.open;
 
-                  const isValidation = c.signal_source && c.signal_source.includes('Validation');
-                  const isTest = c.signal_source && c.signal_source.includes('Test');
-                  const isPreLookback = !c.signal_source || c.signal_source.includes('Pre-Lookback') || c.signal_source === 'unlabeled';
-
                   return (
                     <tr
                       key={c.timestamp || idx}
+                      tabIndex={0}
+                      aria-label={`Show candle ${c.timestamp} on chart`}
+                      title="Open this candle on the chart"
+                      onClick={() => onSelectCandle?.(c)}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectCandle?.(c); } }}
+                      style={{ cursor: 'pointer' }}
                       className={`transition-colors hover:bg-slate-800/40 ${
                         isCall
                           ? 'bg-emerald-950/30 border-l-2 border-emerald-500'
@@ -683,64 +645,10 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
                         )}
                       </td>
 
-                      {/* Signal Origin / Source */}
-                      <td className="py-2.5 px-4 font-sans whitespace-nowrap">
-                        {isTest && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-950/40 text-cyan-300 border border-cyan-800/40 text-[11px] font-medium font-mono">
-                            <Database className="w-3 h-3 text-cyan-400" />
-                            Test Partition
-                          </span>
-                        )}
-                        {isValidation && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-950/40 text-indigo-300 border border-indigo-800/40 text-[11px] font-medium font-mono">
-                            <Database className="w-3 h-3 text-indigo-400" />
-                            Validation Partition
-                          </span>
-                        )}
-                        {isPreLookback && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800/50 text-slate-500 border border-slate-700/40 text-[10px] font-mono">
-                            Pre-Lookback Horizon
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Decision Reasoning & Exact Model Scores */}
-                      <td className="py-2.5 px-4 text-slate-300 font-sans text-xs">
-                        {isCall && (
-                          <div className="flex items-center gap-1.5 text-emerald-300 font-medium font-mono text-[11px]">
-                            <span>Move: <strong>{c.move_score?.toFixed(3)}</strong> (≥0.50)</span>
-                            <span className="text-slate-600">&bull;</span>
-                            <span>Call: <strong>{c.call_score?.toFixed(3)}</strong> (≥0.830)</span>
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-sans ml-1">
-                              Breakout Confirmed
-                            </span>
-                          </div>
-                        )}
-
-                        {isPut && (
-                          <div className="flex items-center gap-1.5 text-rose-300 font-medium font-mono text-[11px]">
-                            <span>Move: <strong>{c.move_score?.toFixed(3)}</strong> (≥0.50)</span>
-                            <span className="text-slate-600">&bull;</span>
-                            <span>Call: <strong>{c.call_score?.toFixed(3)}</strong> (Put Prob: {(1 - (c.call_score || 0)).toFixed(3)} ≥0.842)</span>
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 font-sans ml-1">
-                              Bearish Confirmed
-                            </span>
-                          </div>
-                        )}
-
-                        {!isCall && !isPut && (
-                          <div className="text-slate-400 text-[11px] font-mono">
-                            {c.move_score !== null && c.move_score !== undefined ? (
-                              c.move_score < 0.5 ? (
-                                <span>Move: <strong className="text-slate-300">{c.move_score.toFixed(3)}</strong> &lt; 0.50 &rarr; Below breakout threshold</span>
-                              ) : (
-                                <span>Move: {c.move_score.toFixed(3)} &ge; 0.50, Call: {c.call_score?.toFixed(3)} &rarr; Margin not met</span>
-                              )
-                            ) : (
-                              <span className="text-slate-500 italic font-sans">{c.decision_reason || 'Outside model lookback/evaluation window'}</span>
-                            )}
-                          </div>
-                        )}
+                      <td className="py-2.5 px-4 text-xs text-cyan-300">Computed inference</td>
+                      <td className="py-2.5 px-4 text-xs text-slate-400">
+                        <div>{c.reason?.replaceAll('_', ' ')}</div>
+                        <div>Move: {c.move_score?.toFixed(3) ?? '?'} ? Call: {c.call_score?.toFixed(3) ?? '?'} ? Put: {c.put_score?.toFixed(3) ?? '?'}</div>
                       </td>
                     </tr>
                   );

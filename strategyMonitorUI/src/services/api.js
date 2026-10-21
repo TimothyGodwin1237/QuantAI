@@ -1,52 +1,13 @@
-const API_BASE = 'http://localhost:3002/api';
-
-/**
- * Fetch historical candles and generated AI signals for a date range
- */
-export async function fetchHistoricalCandles({
-  fromDate,
-  toDate,
-  symbol = 'NIFTY',
-  limit = 15000,
-  signalsOnly = false,
-}) {
-  const params = new URLSearchParams({
-    from_date: fromDate,
-    to_date: toDate,
-    symbol,
-    limit: String(limit),
-  });
-
-  if (signalsOnly) {
-    params.append('signals_only', 'true');
-  }
-
-  const response = await fetch(`${API_BASE}/historical-candles?${params.toString()}`);
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    throw new Error(errorBody.message || errorBody.error || `HTTP ${response.status}`);
-  }
+export const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || `${window.location.protocol}//${window.location.hostname}:3002`;
+export function socketUrl(mode) {
+  const url = new URL(mode === 'ONLINE' ? '/ws/live' : '/ws/replay', API_ORIGIN);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  return url.toString();
+}
+async function get(path) {
+  const response = await fetch(`${API_ORIGIN}/api/${path}`);
+  if (!response.ok) throw new Error(`API request failed: ${response.status}`);
   return response.json();
 }
-
-/**
- * Fetch available date boundaries and suggested testing presets
- */
-export async function fetchDateBounds() {
-  const response = await fetch(`${API_BASE}/date-bounds`);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  return response.json();
-}
-
-/**
- * Health check on backend bridge API and database
- */
-export async function fetchHealth() {
-  const response = await fetch(`${API_BASE}/health`);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  return response.json();
-}
+export const fetchHealth = () => get('health');
+export const fetchDateBounds = () => get('date-bounds');

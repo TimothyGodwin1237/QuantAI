@@ -1,0 +1,93 @@
+const { randomUUID } = require('node:crypto');
+const { CandlePipeline } = require('./candle-pipeline');
+const repository = require('./candles.repository');
+const SPEEDS = [1, 5, 10, 50, 'max'];
+function speedDelay(speed) {
+  if (!SPEEDS.includes(speed)) throw new Error('Speed must be 1, 5, 10, 50, or max');
+  return speed === 'max' ? 0 : 60000 / speed;
+}
+
+class ReplaySession {
+  constructor(socket, dependencies = {}) {
+    this.socket = socket;
+    this.repository = dependencies.repository || repository;
+    this.createPipeline = dependencies.createPipeline || (() => new CandlePipeline());
+    this.epoch = 0; this.state = 'idle'; this.speed = 50; this.position = 0;
+    this.rows = []; this.pending = []; this.timer = null; this.busy = false;
+  }
+  send(type, body = {}) {
+    if (this.socket.readyState === 1) this.socket.send(JSON.stringify({ type, replay_id: this.id, ...body }));
+  }
+  status() { this.send('status', { state: this.state, speed: this.speed, processed: this.position, total: this.rows.length }); }
+  stop(notify = true) {
+    this.epoch++; clearTimeout(this.timer); this.timer = null;
+    this.pipeline?.close(); this.pipeline = null; this.busy = false;
+    this.rows = []; this.pending = []; this.position = 0; this.state = 'idle';
+    if (notify) this.status();
+  }
+  async start(input) {
+    const range = this.repository.parseRange(input);
+    const speed = input.speed ?? this.speed; speedDelay(speed);
+    this.stop(false); this.id = randomUUID(); this.speed = speed; this.state = 'preparing';
+    const epoch = this.epoch;
+    this.send('reset'); this.status();
+    try {
+      const [rows, seed] = await Promise.all([this.repository.loadRange(range), this.repository.loadWarmup(range.from)]);
+      if (epoch !== this.epoch) return;
+      this.rows = rows;
+      this.pipeline = this.createPipeline();
+      await this.pipeline.init(seed);
+      if (epoch !== this.epoch) return;
+      this.send('ready', { model: this.pipeline.model, total: rows.length,
+        warmup_candles: seed.length, clock: '1x = 60 seconds per minute candle; overnight gaps skipped' });
+      if (this.state !== 'paused') this.state = 'playing';
+      this.status(); this.schedule(0);
+    } catch (error) { if (epoch === this.epoch) this.fail(error); }
+  }
+  fail(error) { this.stop(false); this.state = 'error'; this.send('error', { message: error.message }); this.status(); }
+  command(input) {
+    if (input.action === 'play') {
+      if (this.state === 'paused') { this.state = 'playing'; this.status(); this.schedule(0); }
+      else if (this.state !== 'playing' && this.state !== 'preparing') return this.start(input);
+    } else if (input.action === 'pause') {
+      if (['playing', 'preparing'].includes(this.state)) { this.state = 'paused'; clearTimeout(this.timer); this.status(); }
+    } else if (input.action === 'speed') {
+      speedDelay(input.speed); this.speed = input.speed; this.status();
+      clearTimeout(this.timer); this.schedule(0);
+    } else if (input.action === 'stop') this.stop();
+    else throw new Error('Unknown playback command');
+  }
+  schedule(delay) {
+    if (this.state !== 'playing' || this.busy || !this.pipeline) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.pump(), delay);
+  }
+  async pump() {
+    if (this.state !== 'playing' || this.busy) return;
+    if (this.socket.bufferedAmount > 1024 * 1024) { this.schedule(20); return; }
+    const epoch = this.epoch;
+    this.busy = true;
+    try {
+      if (!this.pending.length && this.position < this.rows.length) {
+        const batch = this.rows.slice(this.position, this.position + 1024);
+        const processed = await this.pipeline.processClosedCandles(batch);
+        if (epoch !== this.epoch) return;
+        this.pending = processed;
+      }
+      // Real-time and replay share inference; only this clock changes delivery rate.
+      let count = this.speed === 'max' ? 128 : 1;
+      while (this.state === 'playing' && this.pending.length && count-- > 0 && this.socket.bufferedAmount < 1024 * 1024) {
+        const candle = this.pending.shift();
+        this.position++;
+        this.send('candle', { sequence: this.position, total: this.rows.length, candle });
+      }
+      if (this.position === this.rows.length) {
+        this.state = 'complete'; this.pipeline.close(); this.pipeline = null; this.status();
+      }
+    } catch (error) { if (epoch === this.epoch) this.fail(error); }
+    finally {
+      if (epoch === this.epoch) { this.busy = false; this.schedule(speedDelay(this.speed)); }
+    }
+  }
+}
+module.exports = { ReplaySession, speedDelay };

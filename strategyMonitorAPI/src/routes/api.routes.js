@@ -1,18 +1,26 @@
 const express = require('express');
-const router = express.Router();
-
+const { timingSafeEqual } = require('node:crypto');
 const { getHistoricalCandles } = require('../controllers/candles.controller');
 const { getHealth, getDateBounds } = require('../controllers/status.controller');
-
-// System status & metadata
+const live = require('../services/live.service');
+const router = express.Router();
 router.get('/health', getHealth);
 router.get('/date-bounds', getDateBounds);
-
-// Candles & Backtest run endpoints (supports both GET query and POST JSON body)
 router.get('/historical-candles', getHistoricalCandles);
 router.post('/historical-candles', getHistoricalCandles);
-
-router.get('/backtest-run', getHistoricalCandles);
-router.post('/backtest-run', getHistoricalCandles);
-
+router.all('/backtest-run', (req, res) => res.status(410).json({ error: 'Use the /ws/replay WebSocket to control pipeline playback.' }));
+router.post('/live/candles', async (req, res) => {
+  const token = process.env.LIVE_INGEST_TOKEN;
+  if (!token) return res.status(503).json({ error: 'Live candle ingestion is not configured' });
+  const supplied = Buffer.from(req.get('authorization') || '');
+  const expected = Buffer.from(`Bearer ${token}`);
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return res.sendStatus(401);
+  const candles = req.body.candles;
+  if (!Array.isArray(candles) || !candles.length || candles.length > 1024
+      || candles.some(c => !c || !Number.isFinite(Date.parse(c.timestamp)))) {
+    return res.status(400).json({ error: 'Provide 1-1024 chronological closed candles' });
+  }
+  try { res.json({ candles: await live.ingest(candles) }); }
+  catch (error) { res.status(400).json({ error: error.message }); }
+});
 module.exports = router;

@@ -1,0 +1,58 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { ReplaySession, speedDelay } = require('../src/services/replay.session');
+const { parseRange } = require('../src/services/candles.repository');
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function until(predicate) {
+  for (let i = 0; i < 200 && !predicate(); i++) await wait(5);
+  assert.ok(predicate(), 'Timed out waiting for session state');
+}
+function fixture(overrides = {}) {
+  const events = [], rows = Array.from({ length: 20 }, (_, i) => ({ timestamp: i }));
+  const pipeline = { model: { run_id: 'test' }, init: async () => {},
+    processClosedCandles: async candles => candles.map(c => ({ ...c, ai_signal: 'NO_TRADE' })), close() {} };
+  const socket = { readyState: 1, bufferedAmount: 0, send: value => events.push(JSON.parse(value)) };
+  const session = new ReplaySession(socket, { repository: { parseRange: () => ({}),
+    loadRange: async () => rows, loadWarmup: async () => [] }, createPipeline: () => pipeline, ...overrides });
+  return { session, events, socket, pipeline };
+}
+test('date ranges are inclusive IST days and reject invalid or excessive ranges', () => {
+  assert.deepEqual(parseRange({ from_date: '2024-08-08', to_date: '2024-08-08' }),
+    { from: '2024-08-07T18:30:00.000Z', until: '2024-08-08T18:30:00.000Z' });
+  for (const dates of [['2024-02-30', '2024-03-01'], ['2024-08-08', '2024-08-07'], ['2020-01-01', '2025-01-01']])
+    assert.throws(() => parseRange({ from_date: dates[0], to_date: dates[1] }));
+});
+test('speed uses minute duration and validates the supported multipliers', () => {
+  assert.equal(speedDelay(1), 60000); assert.equal(speedDelay(50), 1200); assert.equal(speedDelay('max'), 0);
+  assert.throws(() => speedDelay(0)); assert.throws(() => speedDelay('5'));
+});
+test('pause freezes delivery; max resumes every candle in order; stop clears state', async () => {
+  const { session, events } = fixture();
+  await session.start({ speed: 50 });
+  await until(() => events.some(e => e.type === 'candle'));
+  session.command({ action: 'pause' });
+  const before = session.position;
+  await wait(30); assert.equal(session.position, before);
+  session.command({ action: 'speed', speed: 'max' });
+  await wait(10); assert.equal(session.position, before);
+  session.command({ action: 'play' });
+  await until(() => session.state === 'complete');
+  assert.deepEqual(events.filter(e => e.type === 'candle').map(e => e.sequence), Array.from({ length: 20 }, (_, i) => i + 1));
+  session.stop(); assert.equal(session.state, 'idle'); assert.equal(session.position, 0);
+});
+test('stop cancels an in-flight inference without publishing stale candles', async () => {
+  const { session, pipeline, events } = fixture();
+  let resolve;
+  pipeline.processClosedCandles = () => new Promise(r => { resolve = r; });
+  await session.start({ speed: 'max' });
+  await until(() => Boolean(resolve)); session.stop(); resolve([{ ai_signal: 'CALL' }]);
+  await wait(20); assert.equal(events.filter(e => e.type === 'candle').length, 0);
+});
+test('slow socket applies backpressure and resumes without losing data', async () => {
+  const { session, socket, events } = fixture();
+  socket.bufferedAmount = 2 * 1024 * 1024;
+  await session.start({ speed: 'max' }); await wait(30);
+  assert.equal(session.position, 0);
+  socket.bufferedAmount = 0; await until(() => session.state === 'complete');
+  assert.equal(events.filter(e => e.type === 'candle').length, 20);
+});
