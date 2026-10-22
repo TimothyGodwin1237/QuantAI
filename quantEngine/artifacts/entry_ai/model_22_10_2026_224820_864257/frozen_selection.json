@@ -1,6 +1,6 @@
 {
   "feature_pipeline_version": "session_aware_events_v6",
-  "frozen_at_utc": "2026-10-22T16:27:32.480059+00:00",
+  "frozen_at_utc": "2026-10-22T17:21:30.972108+00:00",
   "config": {
     "symbol": "NIFTY",
     "labels": {
@@ -12,11 +12,11 @@
       "outcome": "first_passage"
     },
     "policy_profile": "active_moves",
-    "train_start": "2023-01-01T00:00:00+05:30",
-    "train_end": "2026-01-02T15:30:00+05:30",
-    "validation_start": "2026-01-03T09:15:00+05:30",
-    "validation_end": "2026-04-30T15:30:00+05:30",
-    "test_start": "2026-05-01T09:15:00+05:30",
+    "train_start": "2020-01-01T00:00:00+05:30",
+    "train_end": "2024-12-31T15:30:00+05:30",
+    "validation_start": "2025-01-01T09:15:00+05:30",
+    "validation_end": "2025-12-31T15:30:00+05:30",
+    "test_start": "2026-01-01T09:15:00+05:30",
     "model_candidates": [
       [
         3,
@@ -37,79 +37,79 @@
     "max_depth": 5,
     "n_estimators": 350,
     "policy": {
-      "move_threshold": 0.35,
+      "move_threshold": 0.45,
       "call_threshold": 0.5,
       "put_threshold": 0.5,
       "minimum_direction_margin": 0.1,
-      "cooldown_bars": 12,
+      "cooldown_bars": 20,
       "reversal_cooldown_bars": 2,
       "confirmation_bars": 1,
       "direction_source": "price_action",
-      "minimum_price_strength": 2.0
+      "minimum_price_strength": 1.5
     },
     "metrics": {
-      "rows": 27163,
-      "accuracy": 0.26756985605419137,
-      "macro_f1": 0.14659054512927241,
-      "macro_precision": 0.3861283375362203,
-      "macro_recall": 0.3344095624407901,
-      "signal_count": 226,
-      "signal_rate": 0.008320141368773699,
+      "rows": 86334,
+      "accuracy": 0.4148076076632613,
+      "macro_f1": 0.2025723090954208,
+      "macro_precision": 0.39028356389293756,
+      "macro_recall": 0.335425704800196,
+      "signal_count": 740,
+      "signal_rate": 0.00857136238330206,
       "signal_counts": {
-        "CALL": 116,
-        "PUT": 110
+        "CALL": 335,
+        "PUT": 405
       },
-      "strict_directional_precision": 0.4469026548672566,
-      "resolved_directional_precision": 0.5738636363636364,
-      "resolved_signal_count": 176,
-      "opposite_direction_error_rate": 0.33185840707964603,
-      "trading_session_count": 78,
-      "annualized_signal_count": 730.1538461538462,
-      "no_trade_label_signal_count": 50,
-      "no_trade_baseline": 0.26569230202849464,
+      "strict_directional_precision": 0.37972972972972974,
+      "resolved_directional_precision": 0.49471830985915494,
+      "resolved_signal_count": 568,
+      "opposite_direction_error_rate": 0.3878378378378378,
+      "trading_session_count": 248,
+      "annualized_signal_count": 751.9354838709677,
+      "no_trade_label_signal_count": 172,
+      "no_trade_baseline": 0.4135450691500452,
       "confusion_matrix": [
         [
-          55,
-          37,
-          9628
+          120,
+          151,
+          24960
         ],
         [
-          38,
-          46,
-          10142
+          136,
+          161,
+          25103
         ],
         [
-          23,
-          27,
-          7167
+          79,
+          93,
+          35531
         ]
       ],
       "label_distribution": {
-        "CALL": 0.35783970842690427,
-        "PUT": 0.3764679895446011,
-        "NO_TRADE": 0.26569230202849464
+        "CALL": 0.29224870850418144,
+        "PUT": 0.29420622234577337,
+        "NO_TRADE": 0.4135450691500452
       },
       "per_class": {
         "CALL": {
-          "precision": 0.47413793103448276,
-          "recall": 0.00565843621399177,
-          "f1": 0.011183407889385929,
-          "support": 9720,
-          "predicted_count": 116
+          "precision": 0.3582089552238806,
+          "recall": 0.004756054060481154,
+          "f1": 0.009387467730579677,
+          "support": 25231,
+          "predicted_count": 335
         },
         "PUT": {
-          "precision": 0.41818181818181815,
-          "recall": 0.004498337570897712,
-          "f1": 0.00890092879256966,
-          "support": 10226,
-          "predicted_count": 110
+          "precision": 0.39753086419753086,
+          "recall": 0.006338582677165355,
+          "f1": 0.012478201898856811,
+          "support": 25400,
+          "predicted_count": 405
         },
         "NO_TRADE": {
-          "precision": 0.26606526339236,
-          "recall": 0.9930719135374809,
-          "f1": 0.4196872987058617,
-          "support": 7217,
-          "predicted_count": 26937
+          "precision": 0.41511087225740123,
+          "recall": 0.9951824776629415,
+          "f1": 0.5858512576568259,
+          "support": 35703,
+          "predicted_count": 85594
         }
       }
     },
@@ -119,8 +119,8 @@
       1,
       1,
       0,
-      0.010013880626611144,
-      0.4469026548672566
+      0.010940024527457126,
+      0.37972972972972974
     ],
     "accepted": false,
     "search": {
@@ -207,14 +207,14 @@
     }
   },
   "model_hashes": {
-    "stage1_move.json": "19156da2bc223c5c9d21a34da9d5b035dc7f372ba02bc47b438a872e22e35cdc",
-    "stage2_direction.json": "4f663882513855c404b96965dc863bdea4ae72571d302e8fcee7fd3b82c0d628",
-    "metadata.json": "dc8eb4f272601a23554cca419cb96808c462c892ebb4432da9ecfac4612f108b"
+    "stage1_move.json": "f9286472a595b1a68c9260a364a4d3ace92b6d1fca9056053c2226a4995a5370",
+    "stage2_direction.json": "2fd2be04797577423efbcdf140061fbc5c36ce76df3a91dcf97c75af7c2b258b",
+    "metadata.json": "28c607cdbea95abcae1f22abdad9211ba968638d5657355cc0dc3b6c10fe1b94"
   },
   "source_hashes": {
     "entry_ai\\artifacts.py": "ad99bd3eec49302436082493a5aeee7b2d3d0101f9216f7551b1f4054775cecc",
     "entry_ai\\config\\__init__.py": "9e6521cce3c40ba440d9d866d0a9d0b6b5aa2f59a00b09cd397a8300b12801a8",
-    "entry_ai\\config\\training_config.py": "b924400f3721728ed2ff4e67366a7afb2d6971a83383db35c2889041c0f7e292",
+    "entry_ai\\config\\training_config.py": "af2e4bc0b29f92398facc713832177db93be870bcd2668ec0b895efac848673b",
     "entry_ai\\data\\__init__.py": "ae4c874db9bbbf13457610216fca8f972e9e0c21ee164a8c5d591697497265f5",
     "entry_ai\\data\\data_quality.py": "84cf92966ad06c1f9e982209a9a353643121714baea987915b4c3d92d6fa2ae8",
     "entry_ai\\data\\historical.py": "7aa04e0cbab06b157a2dbdf66265b43efa2ac02a996de1c667a682f0598173dd",

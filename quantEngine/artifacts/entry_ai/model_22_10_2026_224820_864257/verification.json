@@ -1,0 +1,330 @@
+{
+  "run_id": "model_22_10_2026_224820_864257",
+  "test_evaluated": true,
+  "verification_passed": true,
+  "integrity_checks": {
+    "feature_pipeline_version_matches": true,
+    "source_hashes_match": true,
+    "model_hashes_match": true,
+    "frozen_selection_matches": true,
+    "exactly_two_model_artifacts": true,
+    "feature_schemas_match": true,
+    "stage2_signed_feature_contract": true,
+    "both_models_binary_logistic": true,
+    "data_and_feature_fingerprint_match": true,
+    "purged_chronological_partitions": true,
+    "training_labels_valid": true,
+    "training_rows_and_balanced_weights": true,
+    "validation_predictions_hash_match": true,
+    "validation_supervision_scores_policy_metrics_reproduced": true,
+    "test_predictions_hash_match": true,
+    "test_supervision_scores_policy_metrics_reproduced": true,
+    "thresholds_from_validation_only": true,
+    "direction_margin_from_validation_grid": true,
+    "deployment_gate_matches_independent_metrics": true
+  },
+  "confusion_matrix_order": [
+    "CALL",
+    "PUT",
+    "NO_TRADE"
+  ],
+  "validation": {
+    "metrics": {
+      "rows": 86334,
+      "accuracy": 0.4148076076632613,
+      "macro_f1": 0.20257230909542076,
+      "macro_precision": 0.39028356389293756,
+      "macro_recall": 0.335425704800196,
+      "signal_count": 740,
+      "signal_rate": 0.00857136238330206,
+      "signal_counts": {
+        "CALL": 335,
+        "PUT": 405
+      },
+      "strict_directional_precision": 0.37972972972972974,
+      "resolved_directional_precision": 0.49471830985915494,
+      "resolved_signal_count": 568,
+      "opposite_direction_error_rate": 0.3878378378378378,
+      "trading_session_count": 248,
+      "annualized_signal_count": 751.9354838709677,
+      "no_trade_label_signal_count": 172,
+      "no_trade_baseline": 0.4135450691500452,
+      "confusion_matrix": [
+        [
+          120,
+          151,
+          24960
+        ],
+        [
+          136,
+          161,
+          25103
+        ],
+        [
+          79,
+          93,
+          35531
+        ]
+      ],
+      "label_distribution": {
+        "CALL": 0.29224870850418144,
+        "PUT": 0.29420622234577337,
+        "NO_TRADE": 0.4135450691500452
+      },
+      "per_class": {
+        "CALL": {
+          "precision": 0.3582089552238806,
+          "recall": 0.004756054060481154,
+          "f1": 0.009387467730579677,
+          "support": 25231,
+          "predicted_count": 335
+        },
+        "PUT": {
+          "precision": 0.39753086419753086,
+          "recall": 0.006338582677165355,
+          "f1": 0.012478201898856811,
+          "support": 25400,
+          "predicted_count": 405
+        },
+        "NO_TRADE": {
+          "precision": 0.41511087225740123,
+          "recall": 0.9951824776629415,
+          "f1": 0.5858512576568258,
+          "support": 35703,
+          "predicted_count": 85594
+        }
+      }
+    },
+    "stage1": {
+      "rows": 29785,
+      "accuracy": 0.6120194728890381,
+      "balanced_accuracy": 0.6295612070179425,
+      "majority_baseline": 0.6088635219070002,
+      "confusion_matrix": [
+        [
+          8273,
+          3377
+        ],
+        [
+          8179,
+          9956
+        ]
+      ],
+      "roc_auc": 0.6778622089218793,
+      "average_precision": 0.7410082884259814,
+      "per_class": {
+        "NO_TRADE": {
+          "precision": 0.5028567955263797,
+          "recall": 0.7101287553648069,
+          "f1": 0.5887837164614618,
+          "support": 11650
+        },
+        "MOVE": {
+          "precision": 0.7467186679666992,
+          "recall": 0.5489936586710781,
+          "f1": 0.6327697978899199,
+          "support": 18135
+        }
+      }
+    },
+    "stage2": {
+      "rows": 18135,
+      "accuracy": 0.5145850565205404,
+      "balanced_accuracy": 0.5145530306223922,
+      "majority_baseline": 0.5014612627515853,
+      "confusion_matrix": [
+        [
+          4779,
+          4315
+        ],
+        [
+          4488,
+          4553
+        ]
+      ],
+      "roc_auc": 0.5197410012550163,
+      "average_precision": 0.512923849990937,
+      "per_class": {
+        "PUT": {
+          "precision": 0.5157008740692781,
+          "recall": 0.5255113261491093,
+          "f1": 0.5205598823593486,
+          "support": 9094
+        },
+        "CALL": {
+          "precision": 0.5134190347316193,
+          "recall": 0.5035947350956752,
+          "f1": 0.5084594338042325,
+          "support": 9041
+        }
+      }
+    },
+    "acceptance": {
+      "stage1_balanced_accuracy_above_chance": true,
+      "resolved_directional_precision_at_least_80_percent": false,
+      "strict_precision_at_least_55_percent": false,
+      "at_least_100_resolved_signals": true,
+      "average_2_to_3_signals_per_session": true,
+      "both_directions_represented": true
+    }
+  },
+  "test": {
+    "metrics": {
+      "rows": 49800,
+      "accuracy": 0.3141967871485944,
+      "macro_f1": 0.16752110626945096,
+      "macro_precision": 0.3655245522448636,
+      "macro_recall": 0.33479192590827567,
+      "signal_count": 590,
+      "signal_rate": 0.011847389558232932,
+      "signal_counts": {
+        "CALL": 283,
+        "PUT": 307
+      },
+      "strict_directional_precision": 0.39322033898305087,
+      "resolved_directional_precision": 0.5178571428571429,
+      "resolved_signal_count": 448,
+      "opposite_direction_error_rate": 0.36610169491525424,
+      "trading_session_count": 143,
+      "annualized_signal_count": 1039.7202797202797,
+      "no_trade_label_signal_count": 142,
+      "no_trade_baseline": 0.31238955823293174,
+      "confusion_matrix": [
+        [
+          100,
+          103,
+          16358
+        ],
+        [
+          113,
+          132,
+          17437
+        ],
+        [
+          70,
+          72,
+          15415
+        ]
+      ],
+      "label_distribution": {
+        "CALL": 0.33255020080321285,
+        "PUT": 0.3550602409638554,
+        "NO_TRADE": 0.31238955823293174
+      },
+      "per_class": {
+        "CALL": {
+          "precision": 0.35335689045936397,
+          "recall": 0.006038282712396595,
+          "f1": 0.011873664212776063,
+          "support": 16561,
+          "predicted_count": 283
+        },
+        "PUT": {
+          "precision": 0.42996742671009774,
+          "recall": 0.007465218866644045,
+          "f1": 0.014675635110345212,
+          "support": 17682,
+          "predicted_count": 307
+        },
+        "NO_TRADE": {
+          "precision": 0.313249339565129,
+          "recall": 0.9908722761457864,
+          "f1": 0.4760140194852317,
+          "support": 15557,
+          "predicted_count": 49210
+        }
+      }
+    },
+    "stage1": {
+      "rows": 18058,
+      "accuracy": 0.6594861003433381,
+      "balanced_accuracy": 0.6124291676402819,
+      "majority_baseline": 0.7065012736737181,
+      "confusion_matrix": [
+        [
+          2642,
+          2658
+        ],
+        [
+          3491,
+          9267
+        ]
+      ],
+      "roc_auc": 0.6433490861819591,
+      "average_precision": 0.7893689666961914,
+      "per_class": {
+        "NO_TRADE": {
+          "precision": 0.43078428175444317,
+          "recall": 0.49849056603773584,
+          "f1": 0.4621709087728505,
+          "support": 5300
+        },
+        "MOVE": {
+          "precision": 0.7771069182389937,
+          "recall": 0.726367769242828,
+          "f1": 0.7508811732771543,
+          "support": 12758
+        }
+      }
+    },
+    "stage2": {
+      "rows": 12758,
+      "accuracy": 0.5087788054554006,
+      "balanced_accuracy": 0.5084865634983469,
+      "majority_baseline": 0.5090923342216649,
+      "confusion_matrix": [
+        [
+          3407,
+          3088
+        ],
+        [
+          3179,
+          3084
+        ]
+      ],
+      "roc_auc": 0.5139116826377578,
+      "average_precision": 0.5033299950615433,
+      "per_class": {
+        "PUT": {
+          "precision": 0.5173094442757364,
+          "recall": 0.5245573518090839,
+          "f1": 0.5209081874474428,
+          "support": 6495
+        },
+        "CALL": {
+          "precision": 0.49967595593000647,
+          "recall": 0.49241577518760976,
+          "f1": 0.4960193003618818,
+          "support": 6263
+        }
+      }
+    },
+    "acceptance": {
+      "stage1_balanced_accuracy_above_chance": true,
+      "resolved_directional_precision_at_least_80_percent": false,
+      "strict_precision_at_least_55_percent": false,
+      "at_least_100_resolved_signals": true,
+      "average_2_to_3_signals_per_session": false,
+      "both_directions_represented": true
+    }
+  },
+  "acceptance_independently_verified": {
+    "validation": {
+      "stage1_balanced_accuracy_above_chance": true,
+      "resolved_directional_precision_at_least_80_percent": false,
+      "strict_precision_at_least_55_percent": false,
+      "at_least_100_resolved_signals": true,
+      "average_2_to_3_signals_per_session": true,
+      "both_directions_represented": true
+    },
+    "test": {
+      "stage1_balanced_accuracy_above_chance": true,
+      "resolved_directional_precision_at_least_80_percent": false,
+      "strict_precision_at_least_55_percent": false,
+      "at_least_100_resolved_signals": true,
+      "average_2_to_3_signals_per_session": false,
+      "both_directions_represented": true
+    }
+  },
+  "scope": "Independent scalar supervision and policy replay, saved binary models, manual/sklearn metric reproduction; passing integrity checks does not imply meeting performance targets."
+}
