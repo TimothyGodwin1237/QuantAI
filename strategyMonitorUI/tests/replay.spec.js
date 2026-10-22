@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('database replay updates charts/table, pauses, changes speed and resets', async ({ page }) => {
+  test.skip(process.env.REPLAY_DATABASE_TEST !== '1', 'Set REPLAY_DATABASE_TEST=1 to run against the historical database and trained models.');
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
@@ -53,7 +54,7 @@ test('database replay updates charts/table, pauses, changes speed and resets', a
   await expect(page.locator('canvas').first()).toBeVisible();
   await page.getByRole('button', { name: /Table View/ }).click();
   await expect(search).toHaveValue('2024-08-08');
-  await page.getByRole('button', { name: 'Reset / Stop' }).click();
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(page.locator('progress')).toHaveAttribute('value', '0');
   await expect(page.locator('main')).toContainText('Waiting for first candle');
   await page.locator('summary').filter({ hasText: 'Pipeline output JSON' }).click();

@@ -19,16 +19,28 @@ from entry_ai.evaluation.classification import acceptance, binary_metrics, class
 from entry_ai.features.classification import MODEL_INPUT_FEATURES
 from entry_ai.labeling.breakout import label_breakouts
 from entry_ai.training.classifiers import EntryClassifiers
+from entry_ai.trading_calendar import FEATURE_PIPELINE_VERSION, trading_dates
 
 
 def evaluate(models, frame, labels, positions, sessions, policy):
-    move, call = models.predict_scores(frame.iloc[positions])
-    decisions = confidence_decisions(move, call, positions, sessions.iloc[positions], policy)
+    # Missing future supervision must not remove observable candles from policy
+    # state. Replay first, then select the rows whose outcomes can be scored.
+    timeline = np.arange(positions[0], positions[-1] + 1)
+    columns = getattr(models, "model_input_features", MODEL_INPUT_FEATURES)
+    timeline = timeline[np.isfinite(frame.iloc[timeline][columns].to_numpy(float)).all(axis=1)]
+    selected = np.searchsorted(timeline, positions)
+    if np.any(selected >= len(timeline)) or not np.array_equal(timeline[selected], positions):
+        raise ValueError("Evaluation positions must have finite model inputs")
+    move, call = models.predict_scores(frame.iloc[timeline])
+    decisions = confidence_decisions(move, call, timeline, sessions.iloc[timeline], policy, context=frame.iloc[timeline])
+    move, call, decisions = move[selected], call[selected], decisions[selected]
     true_move = labels != 2
+    setups = frame.iloc[positions].price_action_side.to_numpy() != 2 if models.trigger_conditioned else np.ones(len(labels), bool)
+    directional = true_move & setups
     return {
-        "policy": classification_metrics(labels, decisions),
-        "stage1": binary_metrics(true_move.astype(int), move, ["NO_TRADE", "MOVE"]),
-        "stage2": binary_metrics((labels[true_move] == 0).astype(int), call[true_move], ["PUT", "CALL"]),
+        "policy": classification_metrics(labels, decisions, trading_dates(frame.iloc[positions])),
+        "stage1": binary_metrics(true_move[setups].astype(int), move[setups], ["NO_TRADE", "MOVE"]),
+        "stage2": binary_metrics((labels[directional] == 0).astype(int), call[directional], ["PUT", "CALL"]),
     }, pd.DataFrame({
         "position": positions, "timestamp": frame.iloc[positions]["timestamp"].to_numpy(),
         "session": sessions.iloc[positions].to_numpy(), "label": labels,
@@ -51,7 +63,8 @@ def partition_positions(frame, sessions, config):
     if not (boundaries["train_end"] < boundaries["validation_start"] < boundaries["validation_end"] < boundaries["test_start"]):
         raise ValueError("Chronological boundaries must strictly increase")
     partitions = {
-        "train": np.flatnonzero(eligible & (timestamp <= boundaries["train_end"]) & (label_end < boundaries["validation_start"])),
+        "train": np.flatnonzero(eligible & (timestamp >= pd.Timestamp(config.train_start))
+            & (timestamp <= boundaries["train_end"]) & (label_end < boundaries["validation_start"])),
         "validation": np.flatnonzero(eligible & (timestamp >= boundaries["validation_start"])
                                     & (timestamp <= boundaries["validation_end"]) & (label_end < boundaries["test_start"])),
         "test": np.flatnonzero(eligible & (timestamp >= boundaries["test_start"])),
@@ -59,6 +72,21 @@ def partition_positions(frame, sessions, config):
     if any(len(pos) == 0 for pos in partitions.values()):
         raise ValueError("Every chronological partition must contain eligible rows")
     return partitions
+
+
+def validation_timeline(frame, positions, labels, config):
+    """Include observable unlabeled rows without using their future outcomes."""
+    timestamps = pd.to_datetime(frame.timestamp, utc=True)
+    finite = np.isfinite(frame[MODEL_INPUT_FEATURES].to_numpy(float)).all(axis=1)
+    timeline = np.flatnonzero(finite & (timestamps >= pd.Timestamp(config.validation_start))
+                             & (timestamps <= pd.Timestamp(config.validation_end)))
+    selected = np.searchsorted(timeline, positions)
+    if np.any(selected >= len(timeline)) or not np.array_equal(timeline[selected], positions):
+        raise ValueError("Validation positions must be inside the finite validation timeline")
+    known_labels = np.full(len(timeline), -1, dtype=int)
+    known_labels[selected] = labels
+    return timeline, known_labels
+
 
 def generate_run_id(prefix="model"):
     now = datetime.now()
@@ -84,12 +112,15 @@ def run_pipeline(config=None, cleanup_inventory=None):
     y_train, y_val = prefix_labels[train_pos], prefix_labels[val_pos]
     if np.any(y_train < 0) or np.any(y_val < 0):
         raise ValueError("Invalid supervision in selected partitions")
+    val_timeline, timeline_labels = validation_timeline(frame, val_pos, y_val, config)
     best, candidates = None, []
     for depth, trees in config.model_candidates:
         print(f"Training two binary classifiers: depth={depth}, trees={trees}", flush=True)
         models = EntryClassifiers().fit(frame.iloc[train_pos], y_train, max_depth=depth, n_estimators=trees)
-        move, call = models.predict_scores(frame.iloc[val_pos])
-        selected = select_confidence_policy(y_val, move, call, val_pos, sessions.iloc[val_pos], config.labels.horizon)
+        move, call = models.predict_scores(frame.iloc[val_timeline])
+        selected = select_confidence_policy(timeline_labels, move, call, val_timeline, sessions.iloc[val_timeline], config.labels.horizon,
+                                            exposure_sessions=trading_dates(frame.iloc[val_timeline]), profile=config.policy_profile,
+                                            context=frame.iloc[val_timeline])
         candidate = {"max_depth": depth, "n_estimators": trees, **selected}
         candidates.append(candidate)
         print("Validation:", {k: selected["metrics"][k] for k in
@@ -105,6 +136,7 @@ def run_pipeline(config=None, cleanup_inventory=None):
                    ["stage1_move.json", "stage2_direction.json", "metadata.json"]]
     source_hashes = {str(p.relative_to(ROOT)): digest(p) for p in sorted((ROOT / "entry_ai").rglob("*.py"))}
     frozen = {
+        "feature_pipeline_version": FEATURE_PIPELINE_VERSION,
         "frozen_at_utc": datetime.now(timezone.utc).isoformat(),
         "config": asdict(config), "selected_candidate": best,
         "model_hashes": {p.name: digest(p) for p in model_files},
@@ -117,6 +149,10 @@ def run_pipeline(config=None, cleanup_inventory=None):
     test_pos = positions["test"]
     test, test_predictions = evaluate(models, frame, all_labels[test_pos], test_pos, sessions, policy)
     test_predictions.to_csv(run_dir / "test_predictions.csv", index=False)
+    from entry_ai.evaluation.replay_audit import replay_audit
+    replay_predictions, replay_report = replay_audit(models, frame, sessions, all_labels, policy, config.test_start)
+    replay_predictions.to_csv(run_dir / "test_replay_predictions.csv", index=False)
+    save_json(run_dir / "replay_metrics.json", replay_report)
     reloaded = EntryClassifiers.load(run_dir / "model")
     score_roundtrip = all(np.array_equal(a, b) for a, b in zip(
         models.predict_scores(frame.iloc[test_pos]), reloaded.predict_scores(frame.iloc[test_pos])))
@@ -129,19 +165,30 @@ def run_pipeline(config=None, cleanup_inventory=None):
             "last_timestamp": frame.iloc[pos[-1]].timestamp,
             "label_counts": np.bincount(all_labels[pos], minlength=3).tolist(),
         }
+    validation_acceptance = acceptance(validation["policy"], validation["stage1"], config.policy_profile)
+    test_acceptance = acceptance(test["policy"], test["stage1"], config.policy_profile)
+    validation_eligible = best["accepted"] and all(validation_acceptance.values())
+    deployment_eligible = validation_eligible and all(test_acceptance.values())
     manifest = {
-        "run_id": run_id, "status": "completed", "test_evaluated": True,
+        "run_id": run_id, "status": ("accepted" if deployment_eligible else
+            "rejected_validation" if not validation_eligible else "rejected_test"), "test_evaluated": True,
+        "feature_pipeline_version": FEATURE_PIPELINE_VERSION, "deployment_eligible": deployment_eligible,
+        "policy_profile": config.policy_profile,
+        "diagnostic_only": not deployment_eligible,
         "architecture": "two_binary_market_classifiers", "symbol": config.symbol,
         "data_source": "raw_underlying_candles", "raw_rows": len(raw), "cleaned_rows": len(frame),
         "data_quality": quality, "data_feature_fingerprint": fingerprint,
         "feature_storage": "in_memory_only; standalone verification rebuilds from database",
         "cleanup": cleanup_inventory or {},
         "config": asdict(config), "split": split_details, "label_order": ["CALL", "PUT", "NO_TRADE"],
-        "label_definition": "At candle close T, forecast a horizon-close displacement beyond the current lookback range, "
-            "at least max(minimum_move, atr_multiple * current_atr_pct), with minimum close-path efficiency. "
-            "Future closes supply labels only. This is market movement classification.",
+        "label_definition": ("First future CLOSE within the configured horizon to reach either symmetric barrier "
+            "+/- max(minimum_move, atr_multiple * ATR/close), measured from current candle close. "
+            "CALL=up first, PUT=down first, NO_TRADE=neither. Reversals before horizon end do not erase an earlier move. "
+            "Close-based market classification only; no intrabar fills, transaction costs or option P&L."
+            if config.labels.outcome == "first_passage" else "Terminal close breakout with path efficiency."),
         "stage1_features": models.move_features, "stage2_features": models.direction_features,
         "class_weights": models.class_weights, "training_rows": models.training_rows,
+        "classifier_evaluation_scope": "causal breakout/reversal setup rows only; policy metrics cover every eligible row",
         "class_counts": models.class_counts,
         "selected_model": {"max_depth": best["max_depth"], "n_estimators": best["n_estimators"]},
         "selected_policy": best["policy"], "policy_search": best["search"],
@@ -149,8 +196,8 @@ def run_pipeline(config=None, cleanup_inventory=None):
         "validation_metrics": validation["policy"], "final_test_metrics": test["policy"],
         "stage1_validation": validation["stage1"], "stage1_test": test["stage1"],
         "stage2_validation": validation["stage2"], "stage2_test": test["stage2"],
-        "validation_acceptance": acceptance(validation["policy"], validation["stage1"]),
-        "test_acceptance": acceptance(test["policy"], test["stage1"]),
+        "validation_acceptance": validation_acceptance,
+        "test_acceptance": test_acceptance,
         "feature_importance": {name: dict(zip(columns, model.feature_importances_.tolist())) for name, columns, model in
                                [("stage1", models.move_features, models.stage1), ("stage2", models.direction_features, models.stage2)]},
         "saved_model_score_roundtrip_exact": score_roundtrip,
@@ -170,11 +217,13 @@ def run_pipeline(config=None, cleanup_inventory=None):
     from entry_ai.verify_classification_run import verify
     verification = verify(run_dir, prepared=(frame, sessions, fingerprint))
     manifest["acceptance_independently_verified"] = verification["acceptance_independently_verified"]
+    manifest["verification_passed"] = verification["verification_passed"]
     manifest["verification_checks"] = verification["integrity_checks"]
     save_json(run_dir / "manifest.json", manifest)
     print("Saved:", run_dir, flush=True)
     print("Test:", test["policy"], flush=True)
     print("Verified acceptance:", verification["test"]["acceptance"], flush=True)
+    print("Deployment eligible:", deployment_eligible, "Status:", manifest["status"], flush=True)
     return run_dir
 
 

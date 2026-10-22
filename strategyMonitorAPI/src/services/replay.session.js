@@ -12,8 +12,9 @@ class ReplaySession {
     this.socket = socket;
     this.repository = dependencies.repository || repository;
     this.createPipeline = dependencies.createPipeline || (modelId => new CandlePipeline(modelId));
-    this.epoch = 0; this.state = 'idle'; this.speed = 50; this.position = 0;
+    this.epoch = 0; this.id = randomUUID(); this.state = 'idle'; this.speed = 50; this.position = 0;
     this.rows = []; this.pending = []; this.timer = null; this.busy = false;
+    this.prepared = false;
   }
   send(type, body = {}) {
     if (this.socket.readyState === 1) this.socket.send(JSON.stringify({ type, replay_id: this.id, ...body }));
@@ -21,9 +22,9 @@ class ReplaySession {
   status() { this.send('status', { state: this.state, speed: this.speed, processed: this.position, total: this.rows.length }); }
   stop(notify = true) {
     this.epoch++; clearTimeout(this.timer); this.timer = null;
-    this.pipeline?.close(); this.pipeline = null; this.busy = false;
+    this.pipeline?.close(); this.pipeline = null; this.busy = false; this.prepared = false;
     this.rows = []; this.pending = []; this.position = 0; this.state = 'idle';
-    if (notify) this.status();
+    if (notify) { this.id = randomUUID(); this.send('reset'); this.status(); }
   }
   async start(input) {
     const range = this.repository.parseRange(input);
@@ -35,17 +36,21 @@ class ReplaySession {
       const [rows, seed] = await Promise.all([this.repository.loadRange(range), this.repository.loadWarmup(range.from)]);
       if (epoch !== this.epoch) return;
       this.rows = rows;
-      this.pipeline = this.createPipeline(input.model_id);
-      await this.pipeline.init(seed);
+      const pipeline = this.createPipeline(input.model_id);
+      this.pipeline = pipeline;
+      await pipeline.init(seed);
       if (epoch !== this.epoch) return;
-      this.send('ready', { model: this.pipeline.model, total: rows.length,
-        warmup_candles: seed.length, clock: '1x = 60 seconds per minute candle; overnight gaps skipped' });
+      this.prepared = true;
+      this.send('ready', { model: pipeline.model, total: rows.length,
+        calendar: this.repository.calendarSummary?.(seed, range.from),
+        warmup_candles: seed.length, clock: '1x = 60 seconds per minute candle; market closures skipped' });
       if (this.state !== 'paused') this.state = 'playing';
       this.status(); this.schedule(0);
     } catch (error) { if (epoch === this.epoch) this.fail(error); }
   }
   fail(error) { this.stop(false); this.state = 'error'; this.send('error', { message: error.message }); this.status(); }
   command(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Provide a playback command object');
     if (input.action === 'play') {
       if (this.state === 'paused') { this.state = 'playing'; this.status(); this.schedule(0); }
       else if (this.state !== 'playing' && this.state !== 'preparing') return this.start(input);
@@ -54,24 +59,28 @@ class ReplaySession {
     } else if (input.action === 'speed') {
       speedDelay(input.speed); this.speed = input.speed; this.status();
       clearTimeout(this.timer); this.schedule(0);
-    } else if (input.action === 'stop') this.stop();
+    } else if (input.action === 'stop' || input.action === 'reset') this.stop();
     else throw new Error('Unknown playback command');
   }
   schedule(delay) {
-    if (this.state !== 'playing' || this.busy || !this.pipeline) return;
+    if (this.state !== 'playing' || this.busy || !this.prepared || !this.pipeline) return;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.pump(), delay);
   }
   async pump() {
-    if (this.state !== 'playing' || this.busy) return;
+    if (this.state !== 'playing' || this.busy || !this.prepared) return;
     if (this.socket.bufferedAmount > 1024 * 1024) { this.schedule(20); return; }
     const epoch = this.epoch;
     this.busy = true;
     try {
       if (!this.pending.length && this.position < this.rows.length) {
-        const batch = this.rows.slice(this.position, this.position + 1024);
+        // At paced speeds, only the next minute enters inference. Max speed uses
+        // small causal batches, preserving per-candle ordering and cooldown state.
+        const size = this.speed === 'max' ? 128 : 1;
+        const batch = this.rows.slice(this.position, this.position + size);
         const processed = await this.pipeline.processClosedCandles(batch);
         if (epoch !== this.epoch) return;
+        if (!Array.isArray(processed) || processed.length !== batch.length) throw new Error('Inference did not return every replay candle');
         this.pending = processed;
       }
       // Real-time and replay share inference; only this clock changes delivery rate.

@@ -11,10 +11,7 @@ import numpy as np
 import pandas as pd
 from entry_ai.data.training_data_filter import filter_training_data
 from entry_ai.session_utils import assign_session_id
-from entry_ai.features.feature_generator import generate_features
-from entry_ai.features.regime import add_regime_features
-from entry_ai.features.specialist import add_specialist_features
-from entry_ai.features.classification import add_classification_features
+from entry_ai.features.feature_generator import build_causal_features
 from entry_ai.training.classifiers import EntryClassifiers
 from entry_ai.decision.classification_policy import ConfidencePolicy, confidence_decisions
 
@@ -77,8 +74,7 @@ class CandlePipeline:
         traces = {}
         if len(frame):
             sessions = assign_session_id(frame)
-            features = add_classification_features(add_specialist_features(
-                add_regime_features(generate_features(frame, sessions), sessions), sessions), sessions)
+            features = build_causal_features(frame, sessions)
             fresh = features.timestamp >= incoming[0]["timestamp"]
             valid = fresh & np.isfinite(features[self.model.model_input_features].to_numpy(float)).all(axis=1)
             positions = np.flatnonzero(valid)
@@ -102,13 +98,16 @@ class CandlePipeline:
             if len(positions):
                 move, call = self.model.predict_scores(features.iloc[positions])
                 before = len(self.scores)
-                self.scores.extend(zip(positions.tolist(), sessions.iloc[positions].tolist(), move.tolist(), call.tolist()))
+                self.scores.extend(zip(positions.tolist(), sessions.iloc[positions].tolist(), move.tolist(), call.tolist(),
+                    features.iloc[positions].price_action_side.tolist(), features.iloc[positions].price_action_strength.tolist()))
                 score_array = np.array(self.scores)
-                decisions = confidence_decisions(score_array[:, 2], score_array[:, 3],
-                    score_array[:, 0], score_array[:, 1], self.policy)[before:]
+                all_decisions, all_reasons = confidence_decisions(score_array[:, 2], score_array[:, 3],
+                    score_array[:, 0], score_array[:, 1], self.policy, return_reasons=True,
+                    context={"price_action_side": score_array[:, 4], "price_action_strength": score_array[:, 5]})
+                decisions, reasons = all_decisions[before:], all_reasons[before:]
                 for i, p in enumerate(positions):
                     decision = int(decisions[i])
-                    reason = "SIGNAL" if decision != 2 else "CONFIDENCE_OR_COOLDOWN"
+                    reason = str(reasons[i])
                     results[features.iloc[p].timestamp] = {
                         "ai_signal": ["CALL", "PUT", "NO_TRADE"][decision],
                         "move_score": float(move[i]), "call_score": float(call[i]),
@@ -129,6 +128,8 @@ class CandlePipeline:
                         "status": "executed", "function": "confidence_decisions",
                         "parameters": asdict(self.policy),
                         "input": {"move_score": float(move[i]), "call_score": float(call[i]),
+                                  "price_action_side": int(features.iloc[p].price_action_side),
+                                  "price_action_strength": float(features.iloc[p].price_action_strength),
                                   "position": int(p), "session": str(sessions.iloc[p])},
                         "output": [decision], "classes": {"0": "CALL", "1": "PUT", "2": "NO_TRADE"},
                     }

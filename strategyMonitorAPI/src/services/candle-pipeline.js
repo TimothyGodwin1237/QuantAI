@@ -4,8 +4,8 @@ const path = require('node:path');
 const { engineRoot, resolveModel } = require('./signals.service');
 
 class CandlePipeline {
-  constructor(modelId) {
-    this.model = resolveModel(modelId);
+  constructor(modelId, options = {}) {
+    this.model = resolveModel(modelId, options);
     this.pending = new Map();
     this.counter = 0;
     this.closed = false;

@@ -17,6 +17,7 @@ export default function ViewToggle({ activeView, setActiveView, onExportCsv, can
           id="toggle-table-view"
           type="button"
           onClick={() => setActiveView('TABLE')}
+          aria-pressed={activeView === 'TABLE'}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             activeView === 'TABLE'
               ? 'bg-slate-800 text-white shadow-md border border-slate-700'
@@ -32,6 +33,7 @@ export default function ViewToggle({ activeView, setActiveView, onExportCsv, can
           id="toggle-chart-view"
           type="button"
           onClick={() => setActiveView('CHART')}
+          aria-pressed={activeView === 'CHART'}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             activeView === 'CHART'
               ? 'bg-slate-800 text-white shadow-md border border-slate-700'
@@ -47,6 +49,7 @@ export default function ViewToggle({ activeView, setActiveView, onExportCsv, can
           id="toggle-split-view"
           type="button"
           onClick={() => setActiveView('SPLIT')}
+          aria-pressed={activeView === 'SPLIT'}
           className={`hidden md:flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             activeView === 'SPLIT'
               ? 'bg-slate-800 text-white shadow-md border border-slate-700'

@@ -13,6 +13,7 @@ class BreakoutConfig:
     minimum_move: float = .0015
     atr_multiple: float = 2.5
     minimum_efficiency: float = .30
+    outcome: str = "terminal_breakout"
 
     def __post_init__(self):
         for value in (self.horizon, self.lookback):
@@ -22,6 +23,8 @@ class BreakoutConfig:
             raise ValueError("Label configuration must be finite")
         if self.minimum_move <= 0 or self.atr_multiple <= 0 or not 0 < self.minimum_efficiency <= 1:
             raise ValueError("Invalid market-move definition")
+        if self.outcome not in {"terminal_breakout", "first_passage"}:
+            raise ValueError("Unknown outcome definition")
 
 
 def label_breakouts(frame, sessions, config=BreakoutConfig()):
@@ -56,6 +59,21 @@ def label_breakouts(frame, sessions, config=BreakoutConfig()):
     magnitude = np.maximum(config.minimum_move, frame["atr_pct"].to_numpy(float) * config.atr_multiple)
     delta = displacement / close
     valid &= np.isfinite(terminal) & np.isfinite(path) & np.isfinite(high) & np.isfinite(low)
+    if config.outcome == "first_passage":
+        # Symmetric barriers, earliest CLOSE crossing: a short move remains a
+        # move even if it reverses before horizon close. Opposite first = loss.
+        # Wicks cannot imply an unknowable intrabar hit order.
+        labels = np.full(len(frame), -1, dtype=int)
+        labels[valid.to_numpy()] = NO_TRADE
+        unresolved = valid.to_numpy().copy()
+        for step_number in range(1, config.horizon + 1):
+            future = close.groupby(groups).shift(-step_number).to_numpy(float)
+            change = future / close.to_numpy(float) - 1
+            up = unresolved & (change >= magnitude)
+            down = unresolved & (change <= -magnitude)
+            labels[up], labels[down] = CALL, PUT
+            unresolved &= ~(up | down)
+        return {"label": labels, "valid": valid.to_numpy(bool)}
     clean = valid & (efficiency >= config.minimum_efficiency)
     call = clean & (delta >= magnitude) & (terminal > high)
     put = clean & (delta <= -magnitude) & (terminal < low)

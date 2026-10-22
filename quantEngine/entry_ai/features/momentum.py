@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+from entry_ai.trading_calendar import indicator_groups, trading_prices
 
 def _wilder_rsi_smoothing(s: pd.Series, window: int) -> pd.Series:
     """Proper Wilder's smoothing (mean initialization)."""
@@ -64,5 +65,5 @@ def add_momentum_features(df_out: pd.DataFrame, session_ids: pd.Series) -> None:
     In-place calculation of momentum features.
     Required inputs: 'close'
     """
-    # Session-reset features
-    df_out['rsi_14'] = df_out.groupby(session_ids, group_keys=False)['close'].apply(lambda x: _calc_rsi(x, 14))
+    df_out['rsi_14'] = trading_prices(df_out, 'close').groupby(
+        indicator_groups(df_out, session_ids), group_keys=False).transform(lambda x: _calc_rsi(x, 14))

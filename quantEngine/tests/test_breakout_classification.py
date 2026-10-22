@@ -66,10 +66,15 @@ def test_policy_uses_only_confidence_and_global_cooldown_and_margin():
         confidence_decisions(move, call, pos[::-1], sessions, policy)
 
 
-def test_coverage_is_absolute_count_with_no_hidden_rate_floor():
-    assert coverage_ok({"signal_count": 150, "signal_counts": {"CALL": 75, "PUT": 75}, "rows": 100000})
-    assert not coverage_ok({"signal_count": 301, "signal_counts": {"CALL": 150, "PUT": 151}})
-    assert not coverage_ok({"signal_count": 200, "signal_counts": {"CALL": 20, "PUT": 180}})
+def test_coverage_uses_50_to_100_annualized_signals_on_observed_sessions():
+    for count in [50, 75, 100]:
+        assert coverage_ok({"annualized_signal_count": count})
+    for count in [None, 0, 49.99, 100.01]:
+        assert not coverage_ok({"annualized_signal_count": count})
+    labels = np.full(84, 2)
+    decisions = np.r_[np.zeros(25), np.full(59, 2)]
+    metrics = classification_metrics(labels, decisions, np.arange(84))
+    assert metrics["annualized_signal_count"] == 75
 
 
 def test_strict_precision_counts_no_trade_false_positives():
@@ -124,6 +129,7 @@ def test_chronological_partition_purges_entire_supervision_horizon():
     frame["timestamp"] = pd.date_range("2025-01-02T03:45Z", periods=len(frame), freq="min")
     sessions = pd.Series(np.zeros(len(frame), dtype=int))
     config = TrainingConfig(
+        labels=BreakoutConfig(),
         train_end=str(frame.timestamp[99]), validation_start=str(frame.timestamp[105]),
         validation_end=str(frame.timestamp[199]), test_start=str(frame.timestamp[205]),
     )
@@ -139,30 +145,49 @@ def test_validation_buffers_prioritize_supported_policies():
     def metrics(n, resolved, precision):
         return {"signal_count": n, "signal_counts": {"CALL": n // 2, "PUT": n - n // 2},
                 "resolved_signal_count": resolved, "resolved_directional_precision": precision,
-                "strict_directional_precision": precision * resolved / n, "accuracy": .85}
-    buffered = metrics(250, 55, .75)
+                "annualized_signal_count": n, "strict_directional_precision": precision * resolved / n, "accuracy": .85}
+    buffered = metrics(75, 20, .8)
     assert validation_buffer_ok(buffered)
-    assert not validation_buffer_ok(metrics(199, 55, .9))
-    assert not validation_buffer_ok(metrics(250, 44, .9))
-    assert selection_key(buffered) > selection_key(metrics(158, 33, .95))
-    assert selection_key(buffered) > selection_key(metrics(250, 44, .95))
-    assert selection_key(buffered) > selection_key(metrics(250, 55, .69))
+    assert not validation_buffer_ok(metrics(49, 20, .9))
+    assert not validation_buffer_ok(metrics(75, 9, .9))
+    assert selection_key(buffered) > selection_key(metrics(101, 20, .95))
+    assert selection_key(buffered) > selection_key(metrics(75, 9, .95))
+    assert selection_key(buffered) > selection_key(metrics(75, 20, .79))
 
 
-def test_exact_four_acceptance_criteria_and_independent_boundary_agreement():
+def test_sniper_acceptance_and_independent_boundary_agreement():
     from entry_ai.evaluation.classification import acceptance
     from entry_ai.verify_classification_run import independent_acceptance
-    metric = {"signal_count": 200, "signal_counts": {"CALL": 50, "PUT": 150},
-              "resolved_signal_count": 30, "resolved_directional_precision": .70,
+    metric = {"signal_count": 75, "signal_counts": {"CALL": 25, "PUT": 50},
+              "annualized_signal_count": 75, "resolved_signal_count": 10, "resolved_directional_precision": .80,
               "strict_directional_precision": .105, "accuracy": .80}
     expected = {
         "overall_accuracy_at_least_80_percent": True,
         "stage1_balanced_accuracy_above_chance": True,
-        "resolved_directional_precision_at_least_70_percent": True,
-        "signal_coverage_in_requested_range": True,
+        "resolved_directional_precision_at_least_80_percent": True,
+        "at_least_10_resolved_signals": True,
+        "annualized_signal_count_between_50_and_100": True,
     }
     assert acceptance(metric, {"balanced_accuracy": .51}) == expected
     assert independent_acceptance(metric, {"balanced_accuracy": .51}) == expected
-    metric["resolved_signal_count"] = 29
-    assert not acceptance(metric, {"balanced_accuracy": .51})["resolved_directional_precision_at_least_70_percent"]
-    assert not independent_acceptance(metric, {"balanced_accuracy": .51})["resolved_directional_precision_at_least_70_percent"]
+    metric["resolved_directional_precision"] = .799
+    assert not acceptance(metric, {"balanced_accuracy": .51})["resolved_directional_precision_at_least_80_percent"]
+    assert not independent_acceptance(metric, {"balanced_accuracy": .51})["resolved_directional_precision_at_least_80_percent"]
+    metric["resolved_signal_count"] = 9
+    assert not acceptance(metric, {"balanced_accuracy": .51})["at_least_10_resolved_signals"]
+
+
+@pytest.mark.parametrize("correct, accepted", [(60, True), (59, False), (0, False)])
+def test_search_never_accepts_sub_80_percent_resolved_precision(correct, accepted):
+    from entry_ai.decision.classification_policy import select_confidence_policy
+    labels = np.r_[np.zeros(correct), np.ones(75 - correct), np.full(177, 2)].astype(int)
+    move = np.r_[np.full(75, .99), np.full(177, .1)]
+    call = np.r_[np.full(75, .99), np.full(177, .5)]
+    selected = select_confidence_policy(labels, move, call, np.arange(252), np.arange(252), 20)
+    assert selected["accepted"] is accepted
+    assert selected["search"]["diagnostic_only"] is not accepted
+    assert selected["policy"]["minimum_direction_margin"] >= .4
+    assert selected["policy"]["call_threshold"] >= .7
+    assert selected["policy"]["put_threshold"] >= .7
+    if not accepted:
+        assert selected["search"]["accepted_candidates"] == 0

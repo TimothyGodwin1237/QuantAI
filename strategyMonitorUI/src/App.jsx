@@ -9,6 +9,7 @@ import PipelineLog from './components/PipelineLog';
 import ErrorBoundary from './components/ErrorBoundary';
 import { fetchHealth, fetchModels } from './services/api';
 import { useCandleStream } from './hooks/useCandleStream';
+import { marketTimestamp } from './services/marketTime';
 
 export default function App() {
   const [mode, setMode] = useState('OFFLINE');
@@ -54,13 +55,13 @@ export default function App() {
         {!connected && <button className="ml-4 underline" onClick={stream.reconnect}>Reconnect</button>}</div>}
       {mode === 'OFFLINE' ? <OfflineControlPanel fromDate={fromDate} setFromDate={setFromDate} toDate={toDate} setToDate={setToDate}
         models={models} modelId={modelId} setModelId={setModelId} refreshModels={refreshModels} modelError={modelError}
-        speed={speed} setSpeed={value => { setSpeed(value); if (connected) send({ action: 'speed', speed: value }); }} status={status} connected={connected}
+        speed={speed} setSpeed={value => { setSpeed(value); if (connected) send({ action: 'speed', speed: value }); }} status={status} connected={connected} replay={stream.replay}
         onPlay={() => send({ action: 'play', from_date: fromDate, to_date: toDate, symbol: 'NIFTY', speed, model_id: modelId })}
-        onPause={() => send({ action: 'pause' })} onStop={() => send({ action: 'stop' })} />
+        onPause={() => send({ action: 'pause' })} onReset={() => send({ action: 'reset' })} />
         : <div className="p-4 mb-4 bg-slate-900 rounded-xl">Live closed-candle stream | {connected ? 'Connected; waiting for broker adapter candles' : 'Disconnected'}</div>}
       <div className="mb-4 p-4 bg-slate-900 border border-slate-800 rounded-xl flex flex-wrap gap-6" aria-live="polite">
         <strong>NIFTY {last ? last.close.toFixed(2)  : '--'}</strong>
-        <span>{last ? new Date(last.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST' : 'Waiting for first candle'}</span>
+        <span>{last ? marketTimestamp(last.timestamp) : 'Waiting for first candle'}</span>
         <span className={last?.ai_signal === 'CALL' ? 'text-emerald-400' : last?.ai_signal === 'PUT' ? 'text-rose-400' : 'text-slate-400'}>{last?.ai_signal || 'NO_TRADE'}</span>
         <span className="text-slate-400">{last?.reason?.replaceAll('_', ' ')}</span>
       </div>

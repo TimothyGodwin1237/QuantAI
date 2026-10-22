@@ -1,12 +1,13 @@
 import pandas as pd
 import numpy as np
+from entry_ai.trading_calendar import indicator_groups, trading_prices
 
 def _wilder_smoothing(s: pd.Series, window: int) -> pd.Series:
     """Calculates Wilder's Exponential Moving Average (WMA)."""
     alpha = 1 / window
     return s.ewm(alpha=alpha, adjust=False).mean()
 
-def _calc_atr(high: pd.Series, low: pd.Series, close: pd.Series, window: int) -> pd.Series:
+def _calc_atr(high: pd.Series, low: pd.Series, close: pd.Series, window: int, normalization_close=None) -> pd.Series:
     """Calculates ATR normalized by close price."""
     prev_close = close.shift(1)
     tr1 = high - low
@@ -18,7 +19,7 @@ def _calc_atr(high: pd.Series, low: pd.Series, close: pd.Series, window: int) ->
     atr.iloc[:window] = np.nan
     
     # Normalize by close price to make it scale-invariant
-    return atr / close
+    return atr / (close if normalization_close is None else normalization_close)
 
 def add_volatility_features(df_out: pd.DataFrame, session_ids: pd.Series) -> None:
     """
@@ -27,16 +28,19 @@ def add_volatility_features(df_out: pd.DataFrame, session_ids: pd.Series) -> Non
     """
     cl = df_out['close']
 
-    # ATR (Session Reset)
+    groups = indicator_groups(df_out, session_ids)
+    # ATR carries observed trading bars across market closures.
     # atr_14 = Wilder ATR(14) divided by current close
     atr_chunks = []
-    for _, group in df_out.groupby(session_ids):
-        atr_chunks.append(_calc_atr(group['high'], group['low'], group['close'], 14))
-    df_out['atr_14'] = pd.concat(atr_chunks)
+    for _, group in df_out.groupby(groups):
+        adjusted_close = trading_prices(group, 'close')
+        atr_chunks.append(_calc_atr(trading_prices(group, 'high'), trading_prices(group, 'low'), adjusted_close, 14,
+                                   normalization_close=group['close']))
+    df_out['atr_14'] = pd.concat(atr_chunks) if atr_chunks else pd.Series(index=df_out.index, dtype=float)
     
     # Bollinger Bands (Cross-session, based on SMA 20)
     # Re-calculate std_20 instead of relying on sma_20 only, but sma_20 is passed in via df_out
-    std_20 = cl.rolling(20).std()
+    std_20 = trading_prices(df_out, 'close').groupby(groups).transform(lambda x: x.rolling(20).std())
     
     upper = df_out['sma_20'] + (2 * std_20)
     lower = df_out['sma_20'] - (2 * std_20)
@@ -45,10 +49,9 @@ def add_volatility_features(df_out: pd.DataFrame, session_ids: pd.Series) -> Non
     b_middle = df_out['sma_20'].replace(0, np.nan)
     df_out['bollinger_width'] = (upper - lower) / b_middle
     
-    # Volatility (Session Reset)
-    df_out['rolling_volatility_20'] = df_out.groupby(session_ids, group_keys=False)['log_return_1'].apply(lambda x: x.rolling(20).std())
+    df_out['rolling_volatility_20'] = df_out['log_return_1'].groupby(groups).transform(lambda x: x.rolling(20).std())
     
     # realized_volatility_10 = sqrt(sum(log_return_1^2 over 10 candles)) (non-annualized)
-    df_out['realized_volatility_10'] = df_out.groupby(session_ids, group_keys=False)['log_return_1'].apply(
+    df_out['realized_volatility_10'] = df_out['log_return_1'].groupby(groups).transform(
         lambda x: np.sqrt((x ** 2).rolling(10).sum())
     )

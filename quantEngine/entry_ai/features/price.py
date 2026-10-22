@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+from entry_ai.trading_calendar import indicator_groups, trading_prices
 
 def add_price_features(df_out: pd.DataFrame, session_ids: pd.Series) -> None:
     """
@@ -11,7 +12,10 @@ def add_price_features(df_out: pd.DataFrame, session_ids: pd.Series) -> None:
     lo = df_out['low']
     cl = df_out['close']
     
-    df_out['log_return_1'] = np.log(cl / cl.shift(1))
+    groups = indicator_groups(df_out, session_ids)
+    movement = trading_prices(df_out, "close").groupby(groups).diff()
+    previous = cl.groupby(groups).shift()
+    df_out['log_return_1'] = np.log1p(movement / previous)
     
     # Normalized Price-Structure Features
     # candle_range = (high - low) / close

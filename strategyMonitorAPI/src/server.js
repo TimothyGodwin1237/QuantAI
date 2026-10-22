@@ -6,6 +6,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 const routes = require('./routes/api.routes');
 const { attachWebSockets } = require('./ws');
 const db = require('./config/db');
+const PORT = 3002;
 function createServer() {
   const app = express();
   app.use(cors());
@@ -20,9 +21,10 @@ function createServer() {
 }
 if (require.main === module) {
   const server = createServer();
-  server.listen(Number(process.env.PORT || 3002), () => console.log(`Strategy Monitor API listening on ${server.address().port}`));
+  server.on('error', error => { console.error(`Cannot start Strategy Monitor API on required port ${PORT}: ${error.message}`); process.exitCode = 1; });
+  server.listen(PORT, () => console.log(`Strategy Monitor API listening on ${PORT}`));
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => {
     server.shutdown(() => db.pool.end().finally(() => process.exit(0)));
   });
 }
-module.exports = { createServer };
+module.exports = { createServer, PORT };

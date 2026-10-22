@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 
 from .specialist import DIRECTION_FEATURES
+from entry_ai.trading_calendar import indicator_groups
 
 MOVE_FEATURES = [
     "atr_pct", "atr_zscore_60m", "candle_range", "candle_body", "upper_wick",
@@ -16,10 +17,8 @@ def add_classification_features(features, sessions):
     sessions = sessions.reindex(out.index)
     # The base ATR is already divided by close. Do not normalize it twice.
     out["atr_pct"] = out["atr_14"]
-    atr = out["atr_pct"].groupby(sessions)
+    atr = out["atr_pct"].groupby(indicator_groups(out, sessions))
     mean = atr.transform(lambda values: values.rolling(60, min_periods=60).mean())
     std = atr.transform(lambda values: values.rolling(60, min_periods=60).std(ddof=0))
-    timestamp = pd.to_datetime(out["timestamp"], utc=True)
-    complete = timestamp - timestamp.groupby(sessions).shift(59) == pd.Timedelta(minutes=59)
-    out["atr_zscore_60m"] = ((out["atr_pct"] - mean) / std.replace(0, np.nan)).mask(std == 0, 0).where(complete)
+    out["atr_zscore_60m"] = ((out["atr_pct"] - mean) / std.replace(0, np.nan)).mask(std == 0, 0)
     return out

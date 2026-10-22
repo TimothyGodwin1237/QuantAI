@@ -11,7 +11,7 @@ class LiveService {
     const task = this.chain.then(async () => {
       if (!this.pipeline) {
         const seed = await loadWarmup(new Date(candles[0].timestamp).toISOString());
-        this.pipeline = new CandlePipeline();
+        this.pipeline = new CandlePipeline(undefined, { requireApproved: true });
         try { await this.pipeline.init(seed); }
         catch (error) { this.close(); throw error; }
       }

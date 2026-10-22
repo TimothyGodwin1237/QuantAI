@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+from entry_ai.trading_calendar import indicator_groups, trading_prices, trading_ema
 
 def _wilder_adx_smoothing(s: pd.Series, window: int) -> pd.Series:
     """Proper Wilder's smoothing (sum initialization)."""
@@ -107,11 +108,12 @@ def _calc_adx(high: pd.Series, low: pd.Series, close: pd.Series, window: int) ->
     return adx
 
 def add_trend_features(df_out: pd.DataFrame, session_ids: pd.Series) -> None:
-    close = df_out["close"]
-    df_out["sma_20"] = close.rolling(20).mean()
-    df_out["macd"] = close.ewm(span=12, adjust=False).mean() - close.ewm(span=26, adjust=False).mean()
-    signal = df_out["macd"].ewm(span=9, adjust=False).mean()
+    close = trading_prices(df_out, "close")
+    groups = indicator_groups(df_out, session_ids)
+    df_out["sma_20"] = close.groupby(groups).transform(lambda x: x.rolling(20).mean()) + df_out["_session_gap_offset"]
+    df_out["macd"] = trading_ema(df_out, 12, session_ids) - trading_ema(df_out, 26, session_ids)
+    signal = df_out["macd"].groupby(groups).transform(lambda x: x.ewm(span=9, adjust=False).mean())
     df_out["macd_histogram"] = df_out["macd"] - signal
-    chunks = [_calc_adx(group["high"], group["low"], group["close"], 14)
-              for _, group in df_out.groupby(session_ids)]
-    df_out["adx_14"] = pd.concat(chunks)
+    chunks = [_calc_adx(trading_prices(group, "high"), trading_prices(group, "low"), trading_prices(group, "close"), 14)
+              for _, group in df_out.groupby(groups)]
+    df_out["adx_14"] = pd.concat(chunks) if chunks else pd.Series(index=df_out.index, dtype=float)

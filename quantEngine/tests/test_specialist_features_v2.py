@@ -101,7 +101,8 @@ def test_minute_returns_and_acceleration_do_not_compress_missing_minutes():
     assert np.isnan(actual.loc[71, "ema_slope_5"])
     assert np.isnan(actual.loc[76, "momentum_acceleration"])
     assert actual.loc[76, "return_5m"] == pytest.approx(frame.loc[76, "close"] / frame.loc[71, "close"] - 1)
-    assert np.isnan(actual.loc[120, "return_5m"])
+    # A genuine closure carries trading-bar history; a missing intraday minute does not.
+    assert np.isfinite(actual.loc[120, "return_5m"])
 
 
 def test_signed_interactions_match_direction_and_exclude_unsigned_inputs():

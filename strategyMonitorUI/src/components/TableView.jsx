@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { marketDate, marketTimestamp } from '../services/marketTime';
 import { 
   Search, 
   Filter, 
@@ -39,7 +40,7 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
 
     const map = new Map();
     for (const c of candles) {
-      const dayKey = c.timestamp.split('T')[0];
+      const dayKey = marketDate(c.timestamp);
       if (!map.has(dayKey)) {
         map.set(dayKey, {
           date: dayKey,
@@ -133,6 +134,7 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
       result = result.filter(
         (c) =>
           c.timestamp.toLowerCase().includes(term) ||
+          marketTimestamp(c.timestamp).toLowerCase().includes(term) ||
           String(c.close).includes(term) ||
           c.ai_signal.toLowerCase().includes(term) ||
           (c.signal_source && c.signal_source.toLowerCase().includes(term)) ||
@@ -160,10 +162,7 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
   // Format Helpers
   const formatTimestamp = (ts) => {
     try {
-      const d = new Date(ts);
-      const dateStr = d.toISOString().split('T')[0];
-      const timeStr = d.toISOString().split('T')[1].substring(0, 5);
-      return `${dateStr} ${timeStr} UTC`;
+      return marketTimestamp(ts);
     } catch {
       return ts;
     }

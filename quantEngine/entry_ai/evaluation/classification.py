@@ -4,7 +4,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 NAMES = ["CALL", "PUT", "NO_TRADE"]
 
 
-def classification_metrics(labels, decisions):
+def classification_metrics(labels, decisions, sessions=None):
     y, pred = np.asarray(labels), np.asarray(decisions)
     if y.ndim != 1 or y.shape != pred.shape or not len(y) or not np.isin(y, [0, 1, 2]).all() or not np.isin(pred, [0, 1, 2]).all():
         raise ValueError("Invalid classification arrays")
@@ -16,6 +16,9 @@ def classification_metrics(labels, decisions):
     n = int(counts[0] + counts[1])
     correct, opposite = int(cm[0, 0] + cm[1, 1]), int(cm[0, 1] + cm[1, 0])
     resolved = correct + opposite
+    if sessions is not None and len(sessions) != len(y):
+        raise ValueError("Session exposure must align with predictions")
+    days = len(np.unique(sessions)) if sessions is not None else None
     return {
         "rows": len(y), "accuracy": float(np.mean(y == pred)), "macro_f1": float(f1.mean()),
         "macro_precision": float(precision.mean()), "macro_recall": float(recall.mean()),
@@ -23,6 +26,7 @@ def classification_metrics(labels, decisions):
         "strict_directional_precision": correct / n if n else 0.,
         "resolved_directional_precision": correct / resolved if resolved else None,
         "resolved_signal_count": resolved, "opposite_direction_error_rate": opposite / n if n else 0.,
+        "trading_session_count": days, "annualized_signal_count": n * 252 / days if days else None,
         "no_trade_label_signal_count": int(cm[2, 0] + cm[2, 1]),
         "no_trade_baseline": float(supports[2] / len(y)), "confusion_matrix": cm.tolist(),
         "label_distribution": {name: float(supports[i] / len(y)) for i, name in enumerate(NAMES)},
@@ -51,12 +55,24 @@ def binary_metrics(target, scores, class_names):
                                  "support": int(supports[i])} for i, name in enumerate(class_names)}}
 
 
-def acceptance(metrics, stage1):
-    n, sides = metrics["signal_count"], metrics["signal_counts"]
+def acceptance(metrics, stage1, profile="sniper"):
+    annual = metrics.get("annualized_signal_count")
+    if profile == "active_moves":
+        n = metrics["signal_count"]
+        return {
+            "stage1_balanced_accuracy_above_chance": stage1["balanced_accuracy"] > .5,
+            "resolved_directional_precision_at_least_80_percent": metrics["resolved_directional_precision"] is not None
+                and metrics["resolved_directional_precision"] >= .8,
+            "strict_precision_at_least_55_percent": metrics["strict_directional_precision"] >= .55,
+            "at_least_100_resolved_signals": metrics["resolved_signal_count"] >= 100,
+            "average_2_to_3_signals_per_session": annual is not None and 504 <= annual <= 756,
+            "both_directions_represented": n > 0 and min(metrics["signal_counts"].values()) >= .15 * n,
+        }
     return {
         "overall_accuracy_at_least_80_percent": metrics["accuracy"] >= .8,
         "stage1_balanced_accuracy_above_chance": stage1["balanced_accuracy"] > .5,
-        "resolved_directional_precision_at_least_70_percent": metrics["resolved_directional_precision"] is not None
-            and metrics["resolved_directional_precision"] >= .7 and metrics["resolved_signal_count"] >= 30,
-        "signal_coverage_in_requested_range": bool(150 <= n <= 300 and min(sides.values()) >= .25 * n),
+        "resolved_directional_precision_at_least_80_percent": metrics["resolved_directional_precision"] is not None
+            and metrics["resolved_directional_precision"] >= .8,
+        "at_least_10_resolved_signals": metrics["resolved_signal_count"] >= 10,
+        "annualized_signal_count_between_50_and_100": annual is not None and 50 <= annual <= 100,
     }

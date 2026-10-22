@@ -11,6 +11,7 @@ export default defineConfig({
     strictPort: true,
     host: true,
   },
+  preview: { port: 3003, strictPort: true, host: true },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

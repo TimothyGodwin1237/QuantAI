@@ -34,7 +34,8 @@ def assign_session_id(df: pd.DataFrame) -> pd.Series:
     time_diffs = timestamps.diff()
 
     # Identify boundaries: Time gap exceeds threshold
-    gap_boundary = time_diffs > gap_threshold
+    local_dates = pd.to_datetime(timestamps, utc=True).dt.tz_convert("Asia/Kolkata").dt.date
+    gap_boundary = (time_diffs > gap_threshold) | local_dates.ne(local_dates.shift())
     if "is_muhurat" in df_sorted:
         gap_boundary |= df_sorted["is_muhurat"].ne(df_sorted["is_muhurat"].shift())
     

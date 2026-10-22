@@ -1,5 +1,7 @@
 {
   "architecture": "two_binary_market_classifiers",
+  "feature_pipeline_version": "session_aware_events_v6",
+  "trigger_conditioned": true,
   "stage1_features": [
     "atr_pct",
     "atr_zscore_60m",
@@ -48,7 +50,16 @@
     "signed_atr_expansion_5m",
     "signed_atr_expansion_15m",
     "signed_adx_trend",
-    "signed_vol_breakout"
+    "signed_vol_breakout",
+    "return_1m",
+    "return_3m",
+    "ema_3_vs_8",
+    "momentum_turn_3",
+    "breakout_5_atr",
+    "pullback_high_5_atr",
+    "bounce_low_5_atr",
+    "price_action_direction",
+    "price_action_strength_signed"
   ],
   "model_input_features": [
     "atr_pct",
@@ -96,30 +107,39 @@
     "signed_atr_expansion_5m",
     "signed_atr_expansion_15m",
     "signed_adx_trend",
-    "signed_vol_breakout"
+    "signed_vol_breakout",
+    "return_1m",
+    "return_3m",
+    "ema_3_vs_8",
+    "momentum_turn_3",
+    "breakout_5_atr",
+    "pullback_high_5_atr",
+    "bounce_low_5_atr",
+    "price_action_direction",
+    "price_action_strength_signed"
   ],
   "class_weights": {
     "stage1": [
-      0.5872200545956067,
-      3.366313271175054
+      1.287810966686752,
+      0.8173350087412588
     ],
     "stage2": [
-      0.9633002904407122,
-      1.0396068277060406
+      0.9974931880108991,
+      1.0025194435316025
     ]
   },
   "training_rows": {
-    "stage1": 410872,
-    "stage2": 61027
+    "stage1": 89763,
+    "stage2": 54912
   },
   "class_counts": {
     "stage1": [
-      349845,
-      61027
+      34851,
+      54912
     ],
     "stage2": [
-      31676,
-      29351
+      27525,
+      27387
     ]
   },
   "classes": {
@@ -157,13 +177,13 @@
       "max_cat_threshold": null,
       "max_cat_to_onehot": null,
       "max_delta_step": null,
-      "max_depth": 3,
+      "max_depth": 5,
       "max_leaves": null,
       "min_child_weight": 100,
       "missing": null,
       "monotone_constraints": null,
       "multi_strategy": null,
-      "n_estimators": 180,
+      "n_estimators": 350,
       "n_jobs": 1,
       "num_parallel_tree": null,
       "random_state": 42,
@@ -199,13 +219,13 @@
       "max_cat_threshold": null,
       "max_cat_to_onehot": null,
       "max_delta_step": null,
-      "max_depth": 3,
+      "max_depth": 5,
       "max_leaves": null,
       "min_child_weight": 100,
       "missing": null,
       "monotone_constraints": null,
       "multi_strategy": null,
-      "n_estimators": 180,
+      "n_estimators": 350,
       "n_jobs": 1,
       "num_parallel_tree": null,
       "random_state": 42,

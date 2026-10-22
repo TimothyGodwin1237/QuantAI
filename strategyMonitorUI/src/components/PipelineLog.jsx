@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DETAILED_TRACE_LIMIT } from '../services/candleHistory';
 
 function PipelineEntry({ candle: c, onSelectCandle, expansion }) {
   const signal = c.pipeline_trace?.final_signal ?? c.ai_signal ?? 'NO_TRADE';
@@ -25,7 +26,9 @@ function PipelineEntry({ candle: c, onSelectCandle, expansion }) {
         <button type="button" className="ml-3 text-sky-300 underline" onClick={e => { e.preventDefault(); e.stopPropagation(); onSelectCandle?.(c); }}>View on chart</button>
       </summary>
       {!evaluated && <p className="text-xs text-amber-300 my-2">Python skipped inference for this candle; NO_TRADE is a fallback, not a model prediction. {missing.length > 0 && `Unavailable features: ${missing.join(', ')}.`}</p>}
-      <pre className="mt-3 text-xs text-slate-300 whitespace-pre overflow-x-auto">{c.pipeline_trace ? JSON.stringify(c.pipeline_trace, null, 2) : 'Python execution trace unavailable for this result. Restart the API and start a new replay.'}</pre>
+      <pre className="mt-3 text-xs text-slate-300 whitespace-pre-wrap break-words">{c.pipeline_trace ? JSON.stringify(c.pipeline_trace, null, 2)
+        : c.trace_retention === 'expired' ? `Detailed NO_TRADE trace retained only for the latest ${DETAILED_TRACE_LIMIT.toLocaleString()} results. Candle, scores, and final decision remain available.`
+          : 'Python execution trace unavailable for this result. Restart the API and start a new replay.'}</pre>
     </details>
   </article>;
 }
@@ -45,6 +48,7 @@ export default function PipelineLog({ candles, onSelectCandle }) {
     <summary className="cursor-pointer p-4 font-semibold">Pipeline output JSON <span className="text-slate-400">({candles.length.toLocaleString()} results)</span></summary>
     {open && <div className="px-4 pb-4">
       <p className="text-sm text-slate-400 mb-3">Python execution trace: model-input features, Stage 1 output, Stage 2 output, and policy decision. Arrays show this candle's slice of the native outputs. Skipped stages are marked explicitly.</p>
+      <p className="text-xs text-slate-400 mb-3">Detailed traces are retained for all CALL / PUT signals and the latest {DETAILED_TRACE_LIMIT.toLocaleString()} results. All candle prices, scores, and signals remain in the chart, table, and CSV.</p>
       <div className="flex gap-4 items-center mb-3 text-sm">
         <button className="px-3 py-2 rounded bg-slate-800 hover:bg-slate-700" onClick={() => setExpansion({ expanded: true })}>Expand all</button>
         <button className="px-3 py-2 rounded bg-slate-800 hover:bg-slate-700" onClick={() => setExpansion({ expanded: false })}>Collapse all</button>

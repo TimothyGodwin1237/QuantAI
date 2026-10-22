@@ -4,6 +4,7 @@ from .price import add_price_features
 from .trend import add_trend_features
 from .momentum import add_momentum_features
 from .volatility import add_volatility_features
+from entry_ai.trading_calendar import add_trading_bar_context, FEATURE_PIPELINE_VERSION
 
 
 def generate_features(df: pd.DataFrame, session_ids: pd.Series) -> pd.DataFrame:
@@ -17,10 +18,23 @@ def generate_features(df: pd.DataFrame, session_ids: pd.Series) -> pd.DataFrame:
             raise ValueError("Missing timestamp")
         out["timestamp"] = out.index
     out["timestamp"] = pd.to_datetime(out["timestamp"], utc=True)
-    out = out.sort_values("timestamp")
+    out = add_trading_bar_context(out.sort_values("timestamp"))
     sessions = session_ids.loc[out.index]
     add_price_features(out, sessions)
     add_trend_features(out, sessions)
     add_momentum_features(out, sessions)
     add_volatility_features(out, sessions)
+    return out
+
+
+def build_causal_features(data: pd.DataFrame, sessions=None) -> pd.DataFrame:
+    """Single training/replay feature path; inputs contain only candles seen so far."""
+    from entry_ai.session_utils import assign_session_id
+    from .regime import add_regime_features
+    from .specialist import add_specialist_features
+    from .classification import add_classification_features
+
+    sessions = assign_session_id(data) if sessions is None else sessions
+    out = generate_features(data, sessions)
+    out = add_classification_features(add_specialist_features(add_regime_features(out, sessions), sessions), sessions)
     return out

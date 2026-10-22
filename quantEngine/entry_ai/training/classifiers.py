@@ -7,6 +7,7 @@ from sklearn.utils.class_weight import compute_sample_weight
 
 from entry_ai.artifacts import save_json
 from entry_ai.features.classification import MOVE_FEATURES, DIRECTION_FEATURES, MODEL_INPUT_FEATURES
+from entry_ai.trading_calendar import FEATURE_PIPELINE_VERSION
 
 
 class EntryClassifiers:
@@ -17,7 +18,10 @@ class EntryClassifiers:
         if not np.isfinite(X[MODEL_INPUT_FEATURES].to_numpy(float)).all():
             raise ValueError("Model inputs must be finite stationary features")
         move = y != 2
-        targets = {"stage1": move.astype(int), "stage2": (y[move] == 0).astype(int)}
+        self.trigger_conditioned = "price_action_side" in X
+        setups = X["price_action_side"].to_numpy() != 2 if self.trigger_conditioned else np.ones(len(y), bool)
+        direction_rows = setups & move
+        targets = {"stage1": move[setups].astype(int), "stage2": (y[direction_rows] == 0).astype(int)}
         self.move_features, self.direction_features = list(MOVE_FEATURES), list(DIRECTION_FEATURES)
         self.model_input_features = list(MODEL_INPUT_FEATURES)
         self.class_weights, self.training_rows, self.class_counts = {}, {}, {}
@@ -26,8 +30,8 @@ class EntryClassifiers:
                       min_child_weight=100, learning_rate=.04, subsample=.7,
                       colsample_bytree=.7, reg_lambda=50, reg_alpha=5)
         for name, mask, columns in [
-            ("stage1", np.ones(len(y), bool), self.move_features),
-            ("stage2", move, self.direction_features),
+            ("stage1", setups, self.move_features),
+            ("stage2", direction_rows, self.direction_features),
         ]:
             target = targets[name]
             if len(np.unique(target)) != 2:
@@ -54,6 +58,8 @@ class EntryClassifiers:
             getattr(self, name).save_model(directory / filename)
         save_json(directory / "metadata.json", {
             "architecture": "two_binary_market_classifiers",
+            "feature_pipeline_version": FEATURE_PIPELINE_VERSION,
+            "trigger_conditioned": self.trigger_conditioned,
             "stage1_features": self.move_features, "stage2_features": self.direction_features,
             "model_input_features": self.model_input_features,
             "class_weights": self.class_weights, "training_rows": self.training_rows,
@@ -67,7 +73,10 @@ class EntryClassifiers:
     def load(cls, directory):
         directory = Path(directory)
         metadata = json.loads((directory / "metadata.json").read_text(encoding="utf-8"))
+        if metadata.get("feature_pipeline_version") != FEATURE_PIPELINE_VERSION:
+            raise ValueError("Model feature pipeline is incompatible; retrain with " + FEATURE_PIPELINE_VERSION)
         obj = cls()
+        obj.trigger_conditioned = metadata.get("trigger_conditioned", False)
         obj.move_features, obj.direction_features = metadata["stage1_features"], metadata["stage2_features"]
         obj.model_input_features = metadata["model_input_features"]
         obj.class_weights, obj.class_counts = metadata["class_weights"], metadata["class_counts"]

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { createChart, ColorType } from 'lightweight-charts';
+import { createChart, ColorType, TickMarkType } from 'lightweight-charts';
+import { marketDate, marketTime, marketTimestamp } from '../services/marketTime';
 
 export default function ChartView({ candles = [], focus }) {
   const container = useRef(null), series = useRef(null), volume = useRef(null), chart = useRef(null);
@@ -9,7 +10,9 @@ export default function ChartView({ candles = [], focus }) {
       height: 520, width: container.current.clientWidth,
       layout: { background: { type: ColorType.Solid, color: '#090D16' }, textColor: '#94a3b8' },
       grid: { vertLines: { color: '#192230' }, horzLines: { color: '#192230' } },
-      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 5 },
+      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 5,
+        tickMarkFormatter: (time, type) => type >= TickMarkType.Time ? marketTime(time * 1000) : marketDate(time * 1000).slice(5) },
+      localization: { timeFormatter: time => marketTimestamp(time * 1000) },
     });
     chart.current = instance;
     series.current = instance.addCandlestickSeries({ upColor: '#10b981', downColor: '#f43f5e', borderVisible: false,
@@ -50,9 +53,9 @@ export default function ChartView({ candles = [], focus }) {
     container.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [focus]);
   return <section className="border border-slate-800 rounded-xl overflow-hidden">
-    <div className="flex justify-between px-4 py-2 bg-slate-900"><span>NIFTY | 1-minute candles | UTC chart axis</span>
+    <div className="flex justify-between px-4 py-2 bg-slate-900"><span>NIFTY | 1-minute candles | IST chart axis</span>
       <button onClick={() => chart.current?.timeScale().scrollToRealTime()} className="text-emerald-400">Follow latest</button></div>
     <div ref={container} />
-    {focus && <div data-testid="focused-candle" className="p-3 text-sm text-emerald-300">Selected candle: {focus.timestamp} | {new Date(focus.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</div>}
+    {focus && <div data-testid="focused-candle" className="p-3 text-sm text-emerald-300">Selected candle: {focus.timestamp} | {marketTimestamp(focus.timestamp)}</div>}
   </section>;
 }
