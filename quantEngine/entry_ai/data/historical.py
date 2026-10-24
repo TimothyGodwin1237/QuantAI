@@ -1,6 +1,7 @@
 import hashlib
 
 import pandas as pd
+from tqdm.auto import tqdm
 
 from db.connection import get_engine, health_check
 from entry_ai.artifacts import ROOT
@@ -14,7 +15,10 @@ def load_historical_data(symbol="NIFTY"):
         raise RuntimeError("Database unavailable; start the PostgreSQL service from docker-compose.yml")
     query = """SELECT * FROM raw_underlying_candles
                WHERE symbol = %(symbol)s AND interval = 'ONE_MINUTE' ORDER BY timestamp ASC, id ASC"""
-    raw = pd.read_sql(query, get_engine(), params={"symbol": symbol})
+    with tqdm(total=1, desc="Loading historical candles", unit="query", leave=False,
+              dynamic_ncols=True, disable=None) as progress:
+        raw = pd.read_sql(query, get_engine(), params={"symbol": symbol})
+        progress.update()
     if raw.empty:
         raise ValueError(f"No historical candles for {symbol}; collect data before training")
     return raw
@@ -22,7 +26,10 @@ def load_historical_data(symbol="NIFTY"):
 
 def prepare(symbol="NIFTY"):
     raw = load_historical_data(symbol)
-    data, quality = filter_training_data(raw)
+    with tqdm(total=1, desc="Cleaning historical candles", unit="stage", leave=False,
+              dynamic_ncols=True, disable=None) as progress:
+        data, quality = filter_training_data(raw)
+        progress.update()
     data = data.reset_index(drop=True)
     if "interval" in data and data["interval"].nunique() != 1:
         raise ValueError("The breakout classifier requires one candle interval")
@@ -34,8 +41,7 @@ def prepare(symbol="NIFTY"):
     for source in sorted(files):
         fingerprint.update(source.read_bytes())
     key = fingerprint.hexdigest()
-    print("Generating causal stationary features from scratch (no disk cache)...", flush=True)
-    features = build_causal_features(data, sessions)
+    features = build_causal_features(data, sessions, show_progress=True)
     if not features.index.equals(data.index):
         raise ValueError("Feature generation changed row alignment")
     return raw, features, sessions, quality, key

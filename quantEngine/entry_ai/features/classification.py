@@ -2,12 +2,13 @@ import numpy as np
 import pandas as pd
 
 from .specialist import DIRECTION_FEATURES
+from .setup_structure import SETUP_MOVE_FEATURES
 from entry_ai.trading_calendar import indicator_groups
 
 MOVE_FEATURES = [
     "atr_pct", "atr_zscore_60m", "candle_range", "candle_body", "upper_wick",
     "lower_wick", "adx_14", "bollinger_width", "realized_volatility_10",
-    "rolling_volatility_20", "atr_expansion", "range_atr_ratio",
+    "rolling_volatility_20", "atr_expansion", "range_atr_ratio", *SETUP_MOVE_FEATURES,
 ]
 MODEL_INPUT_FEATURES = list(dict.fromkeys(MOVE_FEATURES + DIRECTION_FEATURES))
 

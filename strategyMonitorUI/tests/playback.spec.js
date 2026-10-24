@@ -8,14 +8,19 @@ const candles = [
 ].map((c, index) => ({ ...c, open: 24000 + index, high: 24005 + index, low: 23995 + index,
   close: 24001 + index, volume: 1000, move_score: .99, call_score: .99, put_score: .01, reason: 'policy_decision' }));
 
-async function setupReplay(page) {
+async function setupReplay(page, modelOverrides = {}) {
   const commands = [], sockets = [];
+  const model = { id: 'sniper-diagnostic', deployment_eligible: false, validation_resolved_precision: 1, test_resolved_precision: 1,
+    policy_profile: 'active_moves', test_signals_per_session: 2.4,
+    validation_resolved_signal_count: 8, test_resolved_signal_count: 1,
+    validation_signal_count: 30, test_signal_count: 12,
+    validation_strict_precision: 8 / 30, test_strict_precision: 1 / 12, ...modelOverrides };
   let replayId = 0, state = 'idle', processed = 0, speed = 50;
   const send = (type, body = {}) => sockets.at(-1).send(JSON.stringify({ type, replay_id: String(replayId), ...body }));
   const status = () => send('status', { state, processed, total: state === 'idle' ? 0 : candles.length, speed });
   const emitCandle = (index, extra = {}) => send('candle', { sequence: index + 1, total: candles.length, candle: candles[index], ...extra });
   await page.route('**/api/health', route => route.fulfill({ json: { database: { candleCount: 3 } } }));
-  await page.route('**/api/models', route => route.fulfill({ json: { models: [{ id: 'sniper-diagnostic' }] } }));
+  await page.route('**/api/models', route => route.fulfill({ json: { models: [model] } }));
   await page.routeWebSocket('**/ws/replay', ws => {
     sockets.push(ws); state = 'idle'; processed = 0; status();
     ws.onMessage(raw => {
@@ -26,11 +31,7 @@ async function setupReplay(page) {
           emitCandle(1); emitCandle(2); processed = 3; state = 'complete'; status();
         } else {
           replayId++; send('reset'); state = 'playing'; processed = 0;
-          send('ready', { model: { deployment_eligible: false, validation_resolved_precision: 1, test_resolved_precision: 1,
-            policy_profile: 'active_moves', test_signals_per_session: 2.4,
-            validation_resolved_signal_count: 8, test_resolved_signal_count: 1,
-            validation_signal_count: 30, test_signal_count: 12,
-            validation_strict_precision: 8 / 30, test_strict_precision: 1 / 12 }, warmup_candles: 750,
+          send('ready', { model, warmup_candles: 750,
             calendar: { warmup_sessions: 2, previous_trading_date: '2024-08-08' } });
           status(); emitCandle(0); processed = 1;
         }
@@ -95,6 +96,25 @@ test('playback controls keep table and chart synchronized across a weekend', asy
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await page.screenshot({ path: testInfo.outputPath('replay-desktop.png'), fullPage: true });
   expect(errors).toEqual([]);
+});
+
+test('precision-first profile leads with all-signal accuracy and never shows a daily quota', async ({ page }) => {
+  await setupReplay(page, { policy_profile: 'precision_first', target_signals_per_session: null,
+    test_signals_per_session: .8,
+    policy: { move_threshold: .6, call_threshold: .8, put_threshold: .8, minimum_direction_margin: .25 } });
+  await expect(page.getByText(/Precision-first model/)).toContainText('No daily trade minimum');
+  await expect(page.getByText(/Precision-first model/)).toContainText('Acceptance target: at least 80%');
+  await expect(page.getByText(/Precision-first model/)).toContainText('0.80 per session');
+  await expect(page.getByText(/Active movement model/)).toHaveCount(0);
+  await expect(page.getByText(/Confidence filters:/)).toContainText('MOVE ≥ 0.60 | CALL ≥ 0.80 | PUT ≥ 0.80 | Direction gap ≥ 0.25');
+  await expect(page.getByText(/Diagnostic model:/)).toContainText('precision and sample support');
+  const paragraphs = await page.locator('section').first().locator('p').allTextContents();
+  expect(paragraphs.findIndex(text => text.includes('Correct signals / all signals')))
+    .toBeLessThan(paragraphs.findIndex(text => text.includes('Measured resolved precision:')));
+  await expect(page.getByText(/Correct signals \/ all signals/)).toContainText('test 8.3%');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(page.getByText(/Precision-first model/)).toBeVisible();
+  await expect(page.getByText(/Confidence filters:/)).toContainText('Model confidence scores are not measured win probabilities');
 });
 
 test('reset discards queued and stale replay frames and accepts a fresh replay', async ({ page }) => {

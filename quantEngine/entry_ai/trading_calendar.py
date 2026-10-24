@@ -6,7 +6,7 @@ exchange holidays, and start a fresh indicator warmup segment.
 import pandas as pd
 
 EXCHANGE_TIMEZONE = "Asia/Kolkata"
-FEATURE_PIPELINE_VERSION = "session_aware_events_v6"
+FEATURE_PIPELINE_VERSION = "session_aware_setups_v9"
 
 
 def trading_dates(frame):

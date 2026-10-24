@@ -51,3 +51,54 @@ test('model feature contracts and independently verified precision gate live eli
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('precision-first live approval requires both directions, all-signal accuracy, and sample support without a daily quota', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'strategy-monitor-model-'));
+  const metrics = { resolved_directional_precision: .9, strict_directional_precision: .85,
+    signal_count: 60, resolved_signal_count: 57, trading_session_count: 100,
+    signal_counts: { CALL: 30, PUT: 30 }, per_class: { CALL: { precision: .85 }, PUT: { precision: .85 } } };
+  const baseline = { run_id: 'precision-test', feature_pipeline_version: FEATURE_PIPELINE_VERSION, status: 'accepted',
+    policy_profile: 'precision_first', deployment_eligible: true, verification_passed: true,
+    policy_search: { target_signals_per_session: [2, 3] },
+    selected_policy: { move_threshold: .6, call_threshold: .8, put_threshold: .8, minimum_direction_margin: .25 },
+    validation_metrics: structuredClone(metrics), final_test_metrics: structuredClone(metrics),
+    stage1_validation: { balanced_accuracy: .6 }, stage1_test: { balanced_accuracy: .6 } };
+  const read = manifest => {
+    fs.writeFileSync(path.join(directory, 'manifest.json'), JSON.stringify(manifest));
+    return readModel(directory);
+  };
+  try {
+    fs.mkdirSync(path.join(directory, 'model'));
+    for (const file of ['stage1_move.json', 'stage2_direction.json']) fs.writeFileSync(path.join(directory, 'model', file), '{}');
+    fs.writeFileSync(path.join(directory, 'model', 'metadata.json'), JSON.stringify({ feature_pipeline_version: FEATURE_PIPELINE_VERSION }));
+    const approved = read(baseline);
+    assert.equal(approved.deployment_eligible, true);
+    assert.equal(approved.target_signals_per_session, null, 'An inherited frequency target must not become a precision-first quota');
+    assert.equal(approved.test_signals_per_session, .6, 'Low frequency alone must not reject a precision-first model');
+    assert.deepEqual(approved.policy, baseline.selected_policy);
+    for (const split of ['validation_metrics', 'final_test_metrics']) {
+      for (const measure of ['strict_directional_precision', 'resolved_directional_precision']) {
+        const failing = structuredClone(baseline); failing[split][measure] = .79;
+        assert.equal(read(failing).deployment_eligible, false, `${split} ${measure} must reach 80%`);
+      }
+      for (const side of ['CALL', 'PUT']) {
+        const inaccurate = structuredClone(baseline); inaccurate[split].per_class[side].precision = .79;
+        assert.equal(read(inaccurate).deployment_eligible, false, `${split} ${side} must individually reach 80%`);
+        const sparse = structuredClone(baseline); sparse[split].signal_counts[side] = 29;
+        assert.equal(read(sparse).deployment_eligible, false, `${split} ${side} requires 30 evaluated signals`);
+      }
+      const incomplete = structuredClone(baseline); delete incomplete[split].per_class;
+      assert.equal(read(incomplete).deployment_eligible, false, 'Missing direction metrics cannot imply approval');
+    }
+    for (const split of ['stage1_validation', 'stage1_test']) {
+      const chance = structuredClone(baseline); chance[split].balanced_accuracy = .5;
+      assert.equal(read(chance).deployment_eligible, false, `${split} must perform above chance`);
+    }
+    const legacy = structuredClone(baseline); legacy.policy_profile = 'active_moves';
+    assert.deepEqual(read(legacy).target_signals_per_session, [2, 3], 'Older profile metadata stays intact');
+  } finally {
+    const safeRoot = path.resolve(os.tmpdir()) + path.sep;
+    assert.ok(path.resolve(directory).startsWith(safeRoot) && path.basename(directory).startsWith('strategy-monitor-model-'));
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});

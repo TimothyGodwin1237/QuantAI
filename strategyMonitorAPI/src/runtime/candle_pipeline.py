@@ -99,11 +99,21 @@ class CandlePipeline:
                 move, call = self.model.predict_scores(features.iloc[positions])
                 before = len(self.scores)
                 self.scores.extend(zip(positions.tolist(), sessions.iloc[positions].tolist(), move.tolist(), call.tolist(),
-                    features.iloc[positions].price_action_side.tolist(), features.iloc[positions].price_action_strength.tolist()))
+                    features.iloc[positions].price_action_side.tolist(), features.iloc[positions].price_action_strength.tolist(),
+                    features.iloc[positions].ema_3_vs_8.tolist(), features.iloc[positions].return_3m.tolist(),
+                    features.iloc[positions].structural_trend_15m.tolist(), features.iloc[positions].structural_vwap_15m.tolist(),
+                    features.iloc[positions].structural_vwap_slope_15m.tolist(), features.iloc[positions].session_minute.tolist(),
+                    features.iloc[positions].structural_trend_5m.tolist(),
+                    features.iloc[positions].vwap_atr.tolist(), features.iloc[positions].candle_streak_signed.tolist()))
                 score_array = np.array(self.scores)
                 all_decisions, all_reasons = confidence_decisions(score_array[:, 2], score_array[:, 3],
                     score_array[:, 0], score_array[:, 1], self.policy, return_reasons=True,
-                    context={"price_action_side": score_array[:, 4], "price_action_strength": score_array[:, 5]})
+                    context={"price_action_side": score_array[:, 4], "price_action_strength": score_array[:, 5],
+                             "ema_3_vs_8": score_array[:, 6], "return_3m": score_array[:, 7],
+                             "structural_trend_15m": score_array[:, 8], "structural_vwap_15m": score_array[:, 9],
+                             "structural_vwap_slope_15m": score_array[:, 10], "session_minute": score_array[:, 11],
+                             "structural_trend_5m": score_array[:, 12], "vwap_atr": score_array[:, 13],
+                             "candle_streak_signed": score_array[:, 14]})
                 decisions, reasons = all_decisions[before:], all_reasons[before:]
                 for i, p in enumerate(positions):
                     decision = int(decisions[i])
@@ -130,6 +140,15 @@ class CandlePipeline:
                         "input": {"move_score": float(move[i]), "call_score": float(call[i]),
                                   "price_action_side": int(features.iloc[p].price_action_side),
                                   "price_action_strength": float(features.iloc[p].price_action_strength),
+                                  "ema_3_vs_8": float(features.iloc[p].ema_3_vs_8),
+                                  "return_3m": float(features.iloc[p].return_3m),
+                                  "structural_trend_15m": float(features.iloc[p].structural_trend_15m),
+                                  "structural_trend_5m": float(features.iloc[p].structural_trend_5m),
+                                  "vwap_atr": float(features.iloc[p].vwap_atr),
+                                  "candle_streak_signed": float(features.iloc[p].candle_streak_signed),
+                                  "structural_vwap_15m": float(features.iloc[p].structural_vwap_15m),
+                                  "structural_vwap_slope_15m": float(features.iloc[p].structural_vwap_slope_15m),
+                                  "session_minute": int(features.iloc[p].session_minute),
                                   "position": int(p), "session": str(sessions.iloc[p])},
                         "output": [decision], "classes": {"0": "CALL", "1": "PUT", "2": "NO_TRADE"},
                     }

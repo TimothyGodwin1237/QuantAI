@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const engineRoot = path.resolve(__dirname, '../../../quantEngine');
-const FEATURE_PIPELINE_VERSION = 'session_aware_events_v6';
+const FEATURE_PIPELINE_VERSION = 'session_aware_setups_v9';
 function listModels() {
   const base = path.join(engineRoot, 'artifacts/entry_ai');
   if (!fs.existsSync(base)) return [];
@@ -11,7 +11,8 @@ function listModels() {
       return [{ id: d.name, run_id: model.run_id, architecture: model.architecture,
         deployment_eligible: model.deployment_eligible, status: model.status,
         feature_pipeline_version: model.feature_pipeline_version,
-        policy_profile: model.policy_profile, target_signals_per_session: model.target_signals_per_session,
+        policy_profile: model.policy_profile, policy: model.policy,
+        target_signals_per_session: model.target_signals_per_session,
         validation_signals_per_session: model.validation_signals_per_session,
         test_signals_per_session: model.test_signals_per_session,
         validation_resolved_precision: model.validation_resolved_precision,
@@ -27,7 +28,7 @@ function listModels() {
 function resolveModel(modelId, { requireApproved = false } = {}) {
   const base = path.join(engineRoot, 'artifacts/entry_ai');
   const ensureApproved = model => {
-    if (requireApproved && !model.deployment_eligible) throw new Error('Live inference requires a session-aware model approved at >=80% validation and test resolved directional precision');
+    if (requireApproved && !model.deployment_eligible) throw new Error('Live inference requires a verified, approved session-aware model that passes its precision and sample-support acceptance checks');
     return model;
   };
   if (modelId !== undefined) {
@@ -38,7 +39,7 @@ function resolveModel(modelId, { requireApproved = false } = {}) {
   const candidates = listModels().filter(model => !requireApproved || model.deployment_eligible);
   if (!candidates.length) throw new Error(requireApproved
     ? 'No approved session-aware model is available for live inference'
-    : 'No compatible session-aware Entry AI model is available; retrain with session_aware_events_v6 features');
+    : 'No compatible session-aware Entry AI model is available; retrain with session_aware_setups_v9 features');
   return ensureApproved(readModel(path.join(base, candidates[0].id)));
 }
 function readModel(directory) {
@@ -52,12 +53,18 @@ function readModel(directory) {
   const metadata = JSON.parse(fs.readFileSync(path.join(directory, 'model', 'metadata.json'), 'utf8'));
   if (metadata.feature_pipeline_version !== FEATURE_PIPELINE_VERSION) throw new Error('Model metadata uses incompatible calendar features');
   const validation = manifest.validation_metrics || {}, test = manifest.final_test_metrics || {};
+  const policyProfile = manifest.policy_profile || 'sniper';
+  const passesPrecisionFirst = (metrics, stage1) => metrics.strict_directional_precision >= .8
+    && metrics.resolved_directional_precision >= .8 && stage1?.balanced_accuracy > .5
+    && ['CALL', 'PUT'].every(side => metrics.per_class?.[side]?.precision >= .8 && metrics.signal_counts?.[side] >= 30);
   const deploymentEligible = manifest.deployment_eligible === true && manifest.verification_passed === true
-    && validation.resolved_directional_precision >= .8 && test.resolved_directional_precision >= .8;
+    && validation.resolved_directional_precision >= .8 && test.resolved_directional_precision >= .8
+    && (policyProfile !== 'precision_first'
+      || (passesPrecisionFirst(validation, manifest.stage1_validation) && passesPrecisionFirst(test, manifest.stage1_test)));
   return { directory, run_id: manifest.run_id, architecture: manifest.architecture,
     feature_pipeline_version: FEATURE_PIPELINE_VERSION, status: manifest.status,
-    policy_profile: manifest.policy_profile || 'sniper',
-    target_signals_per_session: manifest.policy_search?.target_signals_per_session ?? null,
+    policy_profile: policyProfile,
+    target_signals_per_session: policyProfile === 'precision_first' ? null : manifest.policy_search?.target_signals_per_session ?? null,
     validation_signals_per_session: validation.trading_session_count ? validation.signal_count / validation.trading_session_count : null,
     test_signals_per_session: test.trading_session_count ? test.signal_count / test.trading_session_count : null,
     deployment_eligible: deploymentEligible,

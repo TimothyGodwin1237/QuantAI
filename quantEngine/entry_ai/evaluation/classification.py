@@ -55,8 +55,39 @@ def binary_metrics(target, scores, class_names):
                                  "support": int(supports[i])} for i, name in enumerate(class_names)}}
 
 
+def precision_requirements(metrics):
+    """Evidence requirements, not a quota: timeouts count against precision."""
+    return {
+        "strict_precision_at_least_80_percent": metrics["strict_directional_precision"] >= .8,
+        "resolved_directional_precision_at_least_80_percent": metrics["resolved_directional_precision"] is not None
+            and metrics["resolved_directional_precision"] >= .8,
+        "call_precision_at_least_80_percent": metrics["per_class"]["CALL"]["precision"] >= .8,
+        "put_precision_at_least_80_percent": metrics["per_class"]["PUT"]["precision"] >= .8,
+        "at_least_30_call_signals": metrics["signal_counts"]["CALL"] >= 30,
+        "at_least_30_put_signals": metrics["signal_counts"]["PUT"] >= 30,
+    }
+
+
+def structural_requirements(metrics):
+    """Classification evidence with timeouts retained and no daily quota."""
+    return {
+        "strict_precision_at_least_55_percent": metrics["strict_directional_precision"] >= .55,
+        "resolved_directional_precision_at_least_80_percent": metrics["resolved_directional_precision"] is not None
+            and metrics["resolved_directional_precision"] >= .8,
+        "at_least_30_resolved_signals": metrics["resolved_signal_count"] >= 30,
+        "at_least_10_call_signals": metrics["signal_counts"]["CALL"] >= 10,
+        "at_least_10_put_signals": metrics["signal_counts"]["PUT"] >= 10,
+    }
+
+
 def acceptance(metrics, stage1, profile="sniper"):
     annual = metrics.get("annualized_signal_count")
+    if profile in {"structural_sniper", "setup_sniper"}:
+        return {"stage1_balanced_accuracy_above_chance": stage1["balanced_accuracy"] > .5,
+                **structural_requirements(metrics)}
+    if profile == "precision_first":
+        return {"stage1_balanced_accuracy_above_chance": stage1["balanced_accuracy"] > .5,
+                **precision_requirements(metrics)}
     if profile == "active_moves":
         n = metrics["signal_count"]
         return {

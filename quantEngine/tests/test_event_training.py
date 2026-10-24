@@ -24,7 +24,7 @@ def setup_fixture():
     return frame, labels
 
 
-def test_non_setup_labels_cannot_change_fitted_targets_or_balanced_weights(monkeypatch):
+def test_all_rows_train_stage1_and_only_move_rows_train_stage2(monkeypatch):
     import entry_ai.training.classifiers as module
     fitted = []
 
@@ -38,22 +38,19 @@ def test_non_setup_labels_cannot_change_fitted_targets_or_balanced_weights(monke
     monkeypatch.setattr(module.xgb, "XGBClassifier", CapturingClassifier)
     frame, labels = setup_fixture()
     model = EntryClassifiers().fit(frame, labels)
-    assert model.trigger_conditioned
-    assert model.training_rows == {"stage1": 6, "stage2": 4}
-    assert model.class_counts == {"stage1": [2, 4], "stage2": [2, 2]}
-    assert fitted[0][0].index.tolist() == frame.index[[0, 2, 4, 5, 7, 8]].tolist()
-    assert fitted[1][0].index.tolist() == frame.index[[0, 2, 5, 8]].tolist()
-    np.testing.assert_array_equal(fitted[0][1], [1, 1, 0, 1, 0, 1])
-    np.testing.assert_array_equal(fitted[1][1], [1, 0, 1, 0])
-    np.testing.assert_allclose(fitted[0][2], [.75, .75, 1.5, .75, 1.5, .75])
+    assert not model.trigger_conditioned
+    assert model.training_rows == {"stage1": 9, "stage2": 6}
+    assert model.class_counts == {"stage1": [3, 6], "stage2": [3, 3]}
+    assert fitted[0][0].index.tolist() == frame.index.tolist()
+    assert fitted[1][0].index.tolist() == frame.index[[0, 1, 2, 3, 5, 8]].tolist()
+    np.testing.assert_array_equal(fitted[0][1], [1, 1, 1, 1, 0, 1, 0, 0, 1])
+    np.testing.assert_array_equal(fitted[1][1], [1, 0, 0, 1, 1, 0])
+    np.testing.assert_allclose(fitted[0][2], [.75, .75, .75, .75, 1.5, .75, 1.5, 1.5, .75])
 
     changed = labels.copy()
     changed[frame.price_action_side.to_numpy() == 2] = [2, 1, 0]
     EntryClassifiers().fit(frame, changed)
-    for first, second in zip(fitted[:2], fitted[2:]):
-        pd.testing.assert_frame_equal(first[0], second[0])
-        np.testing.assert_array_equal(first[1], second[1])
-        np.testing.assert_array_equal(first[2], second[2])
+    assert not np.array_equal(fitted[0][1], fitted[2][1])
 
 
 def test_evaluation_conditions_classifiers_but_keeps_all_rows_in_policy_metrics():

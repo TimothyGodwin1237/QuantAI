@@ -1,4 +1,5 @@
 import pandas as pd
+from tqdm.auto import tqdm
 
 from .price import add_price_features
 from .trend import add_trend_features
@@ -27,7 +28,7 @@ def generate_features(df: pd.DataFrame, session_ids: pd.Series) -> pd.DataFrame:
     return out
 
 
-def build_causal_features(data: pd.DataFrame, sessions=None) -> pd.DataFrame:
+def build_causal_features(data: pd.DataFrame, sessions=None, *, show_progress=False) -> pd.DataFrame:
     """Single training/replay feature path; inputs contain only candles seen so far."""
     from entry_ai.session_utils import assign_session_id
     from .regime import add_regime_features
@@ -35,6 +36,10 @@ def build_causal_features(data: pd.DataFrame, sessions=None) -> pd.DataFrame:
     from .classification import add_classification_features
 
     sessions = assign_session_id(data) if sessions is None else sessions
-    out = generate_features(data, sessions)
-    out = add_classification_features(add_specialist_features(add_regime_features(out, sessions), sessions), sessions)
+    out = data
+    # Replay stays silent by default; training and verification opt into bars.
+    stages = [generate_features, add_regime_features, add_specialist_features, add_classification_features]
+    for stage in tqdm(stages, desc="Generating features", unit="stage", leave=False,
+                      dynamic_ncols=True, disable=None if show_progress else True):
+        out = stage(out, sessions)
     return out

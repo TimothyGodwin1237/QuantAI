@@ -2,6 +2,8 @@ import numpy as np
 import pandas as pd
 from entry_ai.trading_calendar import indicator_groups, trading_prices, trading_ema, previous_trading_day_ohlc
 from entry_ai.decision.price_action import add_price_action_context
+from .higher_timeframe import HTF_DIRECTION_FEATURES, add_higher_timeframe_features
+from .setup_structure import SETUP_DIRECTION_FEATURES, add_setup_structure_features
 
 DIRECTION_FEATURES = [
     "signed_body_atr", "wick_pressure_atr", "close_location_signed", "rsi_centered",
@@ -9,11 +11,12 @@ DIRECTION_FEATURES = [
     "return_5m", "return_15m", "return_30m", "return_60m", "ema_slope_5", "ema_slope_20",
     "ema_slope_50", "ema_slope_200", "session_open_atr", "twap_atr", "vwap_atr",
     "opening_high_atr", "opening_low_atr", "opening_breakout_signed",
-    "pdh_atr", "pdl_atr", "pdc_atr", "candle_streak_signed", "structure_streak_signed",
+    "pdh_atr", "pdl_atr", "pdc_atr", "candle_streak_signed",
     "momentum_acceleration", "trend_efficiency_20", "signed_atr_expansion_5m",
     "signed_atr_expansion_15m", "signed_adx_trend", "signed_vol_breakout",
     "return_1m", "return_3m", "ema_3_vs_8", "momentum_turn_3", "breakout_5_atr",
-    "pullback_high_5_atr", "bounce_low_5_atr", "price_action_direction", "price_action_strength_signed"]
+    "pullback_high_5_atr", "bounce_low_5_atr", "price_action_strength_signed",
+    *HTF_DIRECTION_FEATURES, *SETUP_DIRECTION_FEATURES]
 
 
 def signed_streak(values, sessions):
@@ -96,4 +99,5 @@ def add_specialist_features(features, sessions):
     out["signed_atr_expansion_15m"] = out["atr_expansion"] * np.sign(out["return_15m"])
     out["signed_adx_trend"] = out["adx_14"] * np.sign(out["ema_5_vs_20"])
     out["signed_vol_breakout"] = out["realized_volatility_10"] * out["close_location_signed"]
-    return add_price_action_context(out, sessions)
+    return add_setup_structure_features(
+        add_higher_timeframe_features(add_price_action_context(out, sessions), sessions), sessions)

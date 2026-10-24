@@ -9,10 +9,13 @@ from entry_ai.decision.classification_policy import confidence_decisions
 from entry_ai.evaluation.classification import classification_metrics
 
 
-def replay_audit(models, frame, sessions, labels, policy, test_start):
+def replay_audit(models, frame, sessions, labels, policy, test_start, test_end=None):
     timestamp = pd.to_datetime(frame.timestamp, utc=True)
     finite = np.isfinite(frame[models.model_input_features].to_numpy(float)).all(axis=1)
-    positions = np.flatnonzero(finite & (timestamp >= pd.Timestamp(test_start)).to_numpy())
+    in_period = timestamp >= pd.Timestamp(test_start)
+    if test_end is not None:
+        in_period &= timestamp <= pd.Timestamp(test_end)
+    positions = np.flatnonzero(finite & in_period.to_numpy())
     move, call = models.predict_scores(frame.iloc[positions])
     decisions, reasons = confidence_decisions(move, call, positions, sessions.iloc[positions], policy,
         return_reasons=True, context=frame.iloc[positions])

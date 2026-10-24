@@ -1,7 +1,56 @@
 {
   "architecture": "two_binary_market_classifiers",
-  "feature_pipeline_version": "session_aware_events_v6",
+  "feature_pipeline_version": "session_aware_setups_v9",
   "trigger_conditioned": true,
+  "setup_rule": {
+    "minimum_strength": 0.75,
+    "max_extension_from_vwap_atr": 6.0,
+    "max_consecutive_bars": 6
+  },
+  "calibration": {
+    "stage1": {
+      "method": "identity",
+      "rows": 2584,
+      "mapping_fit_rows": 1310,
+      "audit_rows": 1274,
+      "audit_start": "2024-07-01T00:00:00+05:30",
+      "purge_minutes": 20,
+      "first_timestamp": "2024-01-01 04:01:00+00:00",
+      "last_timestamp": "2024-12-31 05:39:00+00:00",
+      "raw_brier": 0.23263272643089294,
+      "mapped_brier": 0.11844276904066281,
+      "raw_log_loss": 0.6591072082519531,
+      "mapped_log_loss": 0.40057179504053453,
+      "raw_balanced_accuracy": 0.5733565159794668,
+      "mapped_balanced_accuracy": 0.5
+    },
+    "stage2": {
+      "method": "balanced_logit_offset",
+      "rows": 2276,
+      "mapping_fit_rows": 1178,
+      "audit_rows": 1098,
+      "audit_start": "2024-07-01T00:00:00+05:30",
+      "purge_minutes": 20,
+      "first_timestamp": "2024-01-01 04:01:00+00:00",
+      "last_timestamp": "2024-12-31 05:38:00+00:00",
+      "slope": 1.0,
+      "intercept": 0.005584883942773171,
+      "mapping_intercept": 0.0074054853446574205,
+      "audit_weighting": "exact_class_balanced",
+      "centering_target": 0.5,
+      "class_counts": [
+        1152,
+        1124
+      ],
+      "raw_balanced_mean": 0.4986176309658206,
+      "mapped_balanced_mean": 0.5,
+      "raw_brier": 0.249510251878721,
+      "mapped_brier": 0.24950998871281854,
+      "raw_log_loss": 0.6921813205270722,
+      "mapped_log_loss": 0.6921816707660178,
+      "audit_improved": false
+    }
+  },
   "stage1_features": [
     "atr_pct",
     "atr_zscore_60m",
@@ -14,7 +63,10 @@
     "realized_volatility_10",
     "rolling_volatility_20",
     "atr_expansion",
-    "range_atr_ratio"
+    "range_atr_ratio",
+    "setup_range_expansion_5m",
+    "setup_volume_expansion_5m",
+    "impulse_efficiency_abs_15m"
   ],
   "stage2_features": [
     "signed_body_atr",
@@ -44,7 +96,6 @@
     "pdl_atr",
     "pdc_atr",
     "candle_streak_signed",
-    "structure_streak_signed",
     "momentum_acceleration",
     "trend_efficiency_20",
     "signed_atr_expansion_5m",
@@ -58,8 +109,25 @@
     "breakout_5_atr",
     "pullback_high_5_atr",
     "bounce_low_5_atr",
-    "price_action_direction",
-    "price_action_strength_signed"
+    "price_action_strength_signed",
+    "structural_trend_5m",
+    "structural_trend_15m",
+    "structural_slope_5m",
+    "structural_slope_15m",
+    "structural_vwap_15m",
+    "structural_vwap_slope_15m",
+    "body_dominance_5m",
+    "previous_day_breakout_signed",
+    "opening_clearance_alignment",
+    "impulse_efficiency_15m",
+    "pullback_depth_15m_signed",
+    "pullback_followthrough_15m",
+    "range_expansion_alignment_5m",
+    "volume_expansion_alignment_5m",
+    "fresh_breakout_signed",
+    "room_to_barrier_signed",
+    "wick_absorption_signed",
+    "return_consistency_signed"
   ],
   "model_input_features": [
     "atr_pct",
@@ -74,6 +142,9 @@
     "rolling_volatility_20",
     "atr_expansion",
     "range_atr_ratio",
+    "setup_range_expansion_5m",
+    "setup_volume_expansion_5m",
+    "impulse_efficiency_abs_15m",
     "signed_body_atr",
     "wick_pressure_atr",
     "close_location_signed",
@@ -101,7 +172,6 @@
     "pdl_atr",
     "pdc_atr",
     "candle_streak_signed",
-    "structure_streak_signed",
     "momentum_acceleration",
     "trend_efficiency_20",
     "signed_atr_expansion_5m",
@@ -115,31 +185,48 @@
     "breakout_5_atr",
     "pullback_high_5_atr",
     "bounce_low_5_atr",
-    "price_action_direction",
-    "price_action_strength_signed"
+    "price_action_strength_signed",
+    "structural_trend_5m",
+    "structural_trend_15m",
+    "structural_slope_5m",
+    "structural_slope_15m",
+    "structural_vwap_15m",
+    "structural_vwap_slope_15m",
+    "body_dominance_5m",
+    "previous_day_breakout_signed",
+    "opening_clearance_alignment",
+    "impulse_efficiency_15m",
+    "pullback_depth_15m_signed",
+    "pullback_followthrough_15m",
+    "range_expansion_alignment_5m",
+    "volume_expansion_alignment_5m",
+    "fresh_breakout_signed",
+    "room_to_barrier_signed",
+    "wick_absorption_signed",
+    "return_consistency_signed"
   ],
   "class_weights": {
     "stage1": [
-      1.6237307056525192,
-      0.7224732302343131
+      4.984732824427481,
+      0.5557446808510639
     ],
     "stage2": [
-      0.9976842145389395,
-      1.002326561093771
+      0.9763190693809721,
+      1.0248582642825992
     ]
   },
   "training_rows": {
-    "stage1": 151270,
-    "stage2": 104689
+    "stage1": 10448,
+    "stage2": 9400
   },
   "class_counts": {
     "stage1": [
-      46581,
-      104689
+      1048,
+      9400
     ],
     "stage2": [
-      52466,
-      52223
+      4814,
+      4586
     ]
   },
   "classes": {
@@ -152,7 +239,7 @@
       "CALL"
     ]
   },
-  "score_semantics": "class-balanced binary logistic scores; natural-frequency probabilities are not calibrated",
+  "score_semantics": "Stage1: balanced booster with training-reserve sigmoid only when its chronological audit improves Brier and log loss. Stage2: fixed-slope log-odds intercept correction to mean 0.5 under exact class-balanced reserve weights; preserves ranks and represents a balanced prior, not natural event probabilities. Audit losses are reported even when they do not improve. Identity stages remain uncalibrated.",
   "parameters": {
     "stage1": {
       "objective": "binary:logistic",
@@ -177,18 +264,18 @@
       "max_cat_threshold": null,
       "max_cat_to_onehot": null,
       "max_delta_step": null,
-      "max_depth": 5,
+      "max_depth": 3,
       "max_leaves": null,
-      "min_child_weight": 100,
+      "min_child_weight": 20,
       "missing": null,
       "monotone_constraints": null,
       "multi_strategy": null,
-      "n_estimators": 350,
+      "n_estimators": 180,
       "n_jobs": 1,
       "num_parallel_tree": null,
       "random_state": 42,
-      "reg_alpha": 5,
-      "reg_lambda": 50,
+      "reg_alpha": 2,
+      "reg_lambda": 20,
       "sampling_method": null,
       "scale_pos_weight": null,
       "subsample": 0.7,
@@ -203,7 +290,7 @@
       "callbacks": null,
       "colsample_bylevel": null,
       "colsample_bynode": null,
-      "colsample_bytree": 0.7,
+      "colsample_bytree": 0.5,
       "device": null,
       "early_stopping_rounds": null,
       "enable_categorical": true,
@@ -219,21 +306,21 @@
       "max_cat_threshold": null,
       "max_cat_to_onehot": null,
       "max_delta_step": null,
-      "max_depth": 5,
+      "max_depth": 3,
       "max_leaves": null,
       "min_child_weight": 100,
       "missing": null,
       "monotone_constraints": null,
       "multi_strategy": null,
-      "n_estimators": 350,
+      "n_estimators": 180,
       "n_jobs": 1,
       "num_parallel_tree": null,
       "random_state": 42,
       "reg_alpha": 5,
-      "reg_lambda": 50,
+      "reg_lambda": 60,
       "sampling_method": null,
       "scale_pos_weight": null,
-      "subsample": 0.7,
+      "subsample": 0.65,
       "tree_method": "hist",
       "validate_parameters": null,
       "verbosity": null

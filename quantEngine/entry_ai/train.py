@@ -1,15 +1,17 @@
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 if __package__ in (None, ""):
     sys.path[0] = str(Path(__file__).resolve().parents[1])
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime, timezone
 from uuid import uuid4
 
 import numpy as np
 import pandas as pd
+from tqdm.auto import tqdm
 
 from entry_ai.artifacts import ROOT, digest, save_json
 from entry_ai.config.training_config import TrainingConfig
@@ -17,7 +19,7 @@ from entry_ai.data.historical import prepare
 from entry_ai.decision.classification_policy import ConfidencePolicy, confidence_decisions, select_confidence_policy
 from entry_ai.evaluation.classification import acceptance, binary_metrics, classification_metrics
 from entry_ai.features.classification import MODEL_INPUT_FEATURES
-from entry_ai.labeling.breakout import label_breakouts
+from entry_ai.labeling.breakout import label_breakouts, BreakoutConfig
 from entry_ai.training.classifiers import EntryClassifiers
 from entry_ai.trading_calendar import FEATURE_PIPELINE_VERSION, trading_dates
 
@@ -35,7 +37,7 @@ def evaluate(models, frame, labels, positions, sessions, policy):
     decisions = confidence_decisions(move, call, timeline, sessions.iloc[timeline], policy, context=frame.iloc[timeline])
     move, call, decisions = move[selected], call[selected], decisions[selected]
     true_move = labels != 2
-    setups = frame.iloc[positions].price_action_side.to_numpy() != 2 if models.trigger_conditioned else np.ones(len(labels), bool)
+    setups = models.setup_mask(frame.iloc[positions]) if hasattr(models, "setup_mask") else (frame.iloc[positions].price_action_side.to_numpy() != 2 if models.trigger_conditioned else np.ones(len(labels), bool))
     directional = true_move & setups
     return {
         "policy": classification_metrics(labels, decisions, trading_dates(frame.iloc[positions])),
@@ -67,7 +69,8 @@ def partition_positions(frame, sessions, config):
             & (timestamp <= boundaries["train_end"]) & (label_end < boundaries["validation_start"])),
         "validation": np.flatnonzero(eligible & (timestamp >= boundaries["validation_start"])
                                     & (timestamp <= boundaries["validation_end"]) & (label_end < boundaries["test_start"])),
-        "test": np.flatnonzero(eligible & (timestamp >= boundaries["test_start"])),
+        "test": np.flatnonzero(eligible & (timestamp >= boundaries["test_start"])
+                               & (timestamp <= pd.Timestamp(config.test_end))),
     }
     if any(len(pos) == 0 for pos in partitions.values()):
         raise ValueError("Every chronological partition must contain eligible rows")
@@ -89,45 +92,76 @@ def validation_timeline(frame, positions, labels, config):
 
 
 def generate_run_id(prefix="model"):
-    now = datetime.now()
-    date_str = now.strftime("%d_%m_%Y")
-    time_str = now.strftime("%H%M%S_%f")
+    now = datetime.now(ZoneInfo("Asia/Kolkata"))
     
-    return f"{prefix}_{date_str}_{time_str}"
+    date_str = now.strftime("%Y-%m-%d")
+    time_str = now.strftime("%H.%M.%S")
+    
+    run_id = f"{prefix}_{date_str}_({time_str})"
+    return run_id
 
 def run_pipeline(config=None, cleanup_inventory=None):
     config = config or TrainingConfig()
     run_id = generate_run_id()
     run_dir = ROOT / config.output_dir / run_id
     run_dir.mkdir(parents=True, exist_ok=False)
-    print("Starting", run_id, flush=True)
+    print("Training started:", run_id, flush=True)
     raw, frame, sessions, quality, fingerprint = prepare(config.symbol)
-    positions = partition_positions(frame, sessions, config)
-    print("Rows:", {key: len(pos) for key, pos in positions.items()}, flush=True)
-    # Supervision for model/policy selection is built without test-period prices.
+    # Search all predeclared label/model variants using training and validation only.
+    # The test labels are not constructed until the winning variant is frozen.
     prefix_end = int(np.searchsorted(pd.to_datetime(frame.timestamp, utc=True).dt.as_unit("ns").astype("int64"),
                                     pd.Timestamp(config.test_start).value))
-    prefix_labels = label_breakouts(frame.iloc[:prefix_end], sessions.iloc[:prefix_end], config.labels)["label"]
-    train_pos, val_pos = positions["train"], positions["validation"]
-    y_train, y_val = prefix_labels[train_pos], prefix_labels[val_pos]
-    if np.any(y_train < 0) or np.any(y_val < 0):
-        raise ValueError("Invalid supervision in selected partitions")
-    val_timeline, timeline_labels = validation_timeline(frame, val_pos, y_val, config)
+    timestamps = pd.to_datetime(frame.timestamp, utc=True)
     best, candidates = None, []
-    for depth, trees in config.model_candidates:
-        print(f"Training two binary classifiers: depth={depth}, trees={trees}", flush=True)
-        models = EntryClassifiers().fit(frame.iloc[train_pos], y_train, max_depth=depth, n_estimators=trees)
-        move, call = models.predict_scores(frame.iloc[val_timeline])
-        selected = select_confidence_policy(timeline_labels, move, call, val_timeline, sessions.iloc[val_timeline], config.labels.horizon,
-                                            exposure_sessions=trading_dates(frame.iloc[val_timeline]), profile=config.policy_profile,
-                                            context=frame.iloc[val_timeline])
-        candidate = {"max_depth": depth, "n_estimators": trees, **selected}
-        candidates.append(candidate)
-        print("Validation:", {k: selected["metrics"][k] for k in
-                             ["signal_count", "signal_counts", "strict_directional_precision", "resolved_directional_precision"]}, flush=True)
-        if best is None or selected["selection_key"] > best["selection_key"]:
-            best = {**candidate, "models": models}
+    geometry_grid = config.label_candidates or (asdict(config.labels),)
+    for geometry in tqdm(geometry_grid, desc="Label geometries", unit="geometry", dynamic_ncols=True, disable=None):
+        candidate_config = replace(config, labels=BreakoutConfig(**geometry))
+        positions = partition_positions(frame, sessions, candidate_config)
+        train_pos, val_pos = positions["train"], positions["validation"]
+        prefix_labels = label_breakouts(frame.iloc[:prefix_end], sessions.iloc[:prefix_end], candidate_config.labels)["label"]
+        y_train, y_val = prefix_labels[train_pos], prefix_labels[val_pos]
+        fit_mask = ((timestamps.iloc[train_pos] <= pd.Timestamp(config.model_fit_end))
+            & (timestamps.iloc[train_pos] + pd.Timedelta(minutes=candidate_config.labels.horizon) < pd.Timestamp(config.calibration_start))).to_numpy()
+        calibration_mask = (timestamps.iloc[train_pos] >= pd.Timestamp(config.calibration_start)).to_numpy()
+        if not fit_mask.any() or not calibration_mask.any() or np.any(y_train < 0) or np.any(y_val < 0):
+            raise ValueError("Invalid fitting/calibration/validation partitions")
+        val_timeline, timeline_labels = validation_timeline(frame, val_pos, y_val, candidate_config)
+        for depth, trees in tqdm(config.model_candidates, desc="Training candidates", unit="model",
+                                 leave=False, dynamic_ncols=True, disable=None):
+            models = EntryClassifiers().fit(frame.iloc[train_pos[fit_mask]], y_train[fit_mask],
+                max_depth=depth, n_estimators=trees, setup_rule={
+                    "minimum_strength": config.minimum_setup_strength,
+                    "max_extension_from_vwap_atr": config.max_extension_from_vwap_atr,
+                    "max_consecutive_bars": config.max_consecutive_bars})
+            models.calibrate(frame.iloc[train_pos[calibration_mask]], y_train[calibration_mask], candidate_config.labels.horizon)
+            move, call = models.predict_scores(frame.iloc[val_timeline])
+            selected = select_confidence_policy(timeline_labels, move, call, val_timeline, sessions.iloc[val_timeline],
+                candidate_config.labels.horizon, exposure_sessions=trading_dates(frame.iloc[val_timeline]),
+                profile=config.policy_profile, context=frame.iloc[val_timeline])
+            # Stage1 chance gate is part of model selection, not only the final report.
+            scored = timeline_labels >= 0
+            setup_rows = models.setup_mask(frame.iloc[val_timeline]) & scored
+            stage1_validation = binary_metrics((timeline_labels[setup_rows] != 2).astype(int),
+                                               move[setup_rows], ["NO_TRADE", "MOVE"])
+            gates = acceptance(selected["metrics"], stage1_validation, config.policy_profile)
+            selected["accepted"] = all(gates.values())
+            selected["selection_key"] = [int(selected["accepted"]), *selected["selection_key"]]
+            candidate = {"max_depth": depth, "n_estimators": trees, "labels": asdict(candidate_config.labels),
+                         "validation_acceptance": gates, "stage1_validation": stage1_validation, **selected}
+            candidates.append(candidate)
+            if best is None or selected["selection_key"] > best["selection_key"]:
+                best = {**candidate, "models": models, "config_object": candidate_config}
+            save_json(run_dir / "validation_search.json", {"selection_data": "2025 validation only",
+                "test_evaluated": False, "candidates": candidates})
+    config = best.pop("config_object")
     models = best.pop("models")
+    positions = partition_positions(frame, sessions, config)
+    train_pos, val_pos = positions["train"], positions["validation"]
+    prefix_labels = label_breakouts(frame.iloc[:prefix_end], sessions.iloc[:prefix_end], config.labels)["label"]
+    y_train, y_val = prefix_labels[train_pos], prefix_labels[val_pos]
+    fit_mask = ((timestamps.iloc[train_pos] <= pd.Timestamp(config.model_fit_end))
+        & (timestamps.iloc[train_pos] + pd.Timedelta(minutes=config.labels.horizon) < pd.Timestamp(config.calibration_start))).to_numpy()
+    calibration_mask = (timestamps.iloc[train_pos] >= pd.Timestamp(config.calibration_start)).to_numpy()
     policy = ConfidencePolicy(**best["policy"])
     models.save(run_dir / "model")
     validation, val_predictions = evaluate(models, frame, y_val, val_pos, sessions, policy)
@@ -144,15 +178,19 @@ def run_pipeline(config=None, cleanup_inventory=None):
     }
     save_json(run_dir / "frozen_selection.json", frozen)
     # Frozen policy is always evaluated. No test-dependent retry or threshold adjustment.
-    print("Model and policy frozen; evaluating chronological test partition.", flush=True)
-    all_labels = label_breakouts(frame, sessions, config.labels)["label"]
-    test_pos = positions["test"]
-    test, test_predictions = evaluate(models, frame, all_labels[test_pos], test_pos, sessions, policy)
-    test_predictions.to_csv(run_dir / "test_predictions.csv", index=False)
-    from entry_ai.evaluation.replay_audit import replay_audit
-    replay_predictions, replay_report = replay_audit(models, frame, sessions, all_labels, policy, config.test_start)
-    replay_predictions.to_csv(run_dir / "test_replay_predictions.csv", index=False)
-    save_json(run_dir / "replay_metrics.json", replay_report)
+    with tqdm(total=3, desc="Test evaluation and replay", unit="stage", dynamic_ncols=True,
+              disable=None) as progress:
+        all_labels = label_breakouts(frame, sessions, config.labels)["label"]
+        progress.update()
+        test_pos = positions["test"]
+        test, test_predictions = evaluate(models, frame, all_labels[test_pos], test_pos, sessions, policy)
+        test_predictions.to_csv(run_dir / "test_predictions.csv", index=False)
+        progress.update()
+        from entry_ai.evaluation.replay_audit import replay_audit
+        replay_predictions, replay_report = replay_audit(models, frame, sessions, all_labels, policy, config.test_start, config.test_end)
+        replay_predictions.to_csv(run_dir / "test_replay_predictions.csv", index=False)
+        save_json(run_dir / "replay_metrics.json", replay_report)
+        progress.update()
     reloaded = EntryClassifiers.load(run_dir / "model")
     score_roundtrip = all(np.array_equal(a, b) for a, b in zip(
         models.predict_scores(frame.iloc[test_pos]), reloaded.predict_scores(frame.iloc[test_pos])))
@@ -188,7 +226,11 @@ def run_pipeline(config=None, cleanup_inventory=None):
             if config.labels.outcome == "first_passage" else "Terminal close breakout with path efficiency."),
         "stage1_features": models.move_features, "stage2_features": models.direction_features,
         "class_weights": models.class_weights, "training_rows": models.training_rows,
-        "classifier_evaluation_scope": "causal breakout/reversal setup rows only; policy metrics cover every eligible row",
+        "calibration": models.calibration,
+        "training_subsets": {"booster_fit_rows": int(fit_mask.sum()), "calibration_rows": int(calibration_mask.sum()),
+                             "calibration_data": "2024 training reserve only; no 2025/2026 labels"},
+        "classifier_evaluation_scope": "Stage1: causal structural setup rows; Stage2: move outcomes within those same setups. Policy metrics cover all eligible candles.",
+        "setup_rule": models.setup_rule,
         "class_counts": models.class_counts,
         "selected_model": {"max_depth": best["max_depth"], "n_estimators": best["n_estimators"]},
         "selected_policy": best["policy"], "policy_search": best["search"],
@@ -205,7 +247,7 @@ def run_pipeline(config=None, cleanup_inventory=None):
         "selection_freeze_sha256": digest(run_dir / "frozen_selection.json"),
         "prediction_hashes": {name: digest(run_dir / f"{name}_predictions.csv") for name in ["validation", "test"]},
         "limitations": [
-            "Class-balanced logistic scores rank confidence; they are not calibrated natural-frequency probabilities.",
+            "Calibration is audited on a training-only reserve; identity stages retain uncalibrated balanced scores. Calibration cannot create directional information.",
             "Signal cooldown de-clusters alerts; it does not represent order execution.",
             "Overall accuracy must be compared with the NO_TRADE baseline; strict precision includes NO_TRADE false positives.",
             "Resolved precision excludes NO_TRADE labels and must not be presented as precision of all signals.",
@@ -220,10 +262,8 @@ def run_pipeline(config=None, cleanup_inventory=None):
     manifest["verification_passed"] = verification["verification_passed"]
     manifest["verification_checks"] = verification["integrity_checks"]
     save_json(run_dir / "manifest.json", manifest)
-    print("Saved:", run_dir, flush=True)
-    print("Test:", test["policy"], flush=True)
-    print("Verified acceptance:", verification["test"]["acceptance"], flush=True)
-    print("Deployment eligible:", deployment_eligible, "Status:", manifest["status"], flush=True)
+    print(f"Training complete. Model saved: {run_dir}. "
+          f"Status: {manifest['status']}; deployment eligible: {deployment_eligible}.", flush=True)
     return run_dir
 
 

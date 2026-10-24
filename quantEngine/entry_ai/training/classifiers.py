@@ -2,8 +2,11 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import xgboost as xgb
 from sklearn.utils.class_weight import compute_sample_weight
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import brier_score_loss, log_loss
 
 from entry_ai.artifacts import save_json
 from entry_ai.features.classification import MOVE_FEATURES, DIRECTION_FEATURES, MODEL_INPUT_FEATURES
@@ -11,15 +14,17 @@ from entry_ai.trading_calendar import FEATURE_PIPELINE_VERSION
 
 
 class EntryClassifiers:
-    def fit(self, X, labels, max_depth=3, n_estimators=180):
+    def fit(self, X, labels, max_depth=3, n_estimators=180, setup_rule=None):
         y = np.asarray(labels)
         if y.ndim != 1 or len(X) != len(y) or not np.isin(y, [0, 1, 2]).all():
             raise ValueError("Expected aligned CALL=0, PUT=1, NO_TRADE=2 labels")
         if not np.isfinite(X[MODEL_INPUT_FEATURES].to_numpy(float)).all():
             raise ValueError("Model inputs must be finite stationary features")
         move = y != 2
-        self.trigger_conditioned = "price_action_side" in X
-        setups = X["price_action_side"].to_numpy() != 2 if self.trigger_conditioned else np.ones(len(y), bool)
+        self.setup_rule = setup_rule
+        self.trigger_conditioned = setup_rule is not None
+        self.calibration = {}
+        setups = self.setup_mask(X)
         direction_rows = setups & move
         targets = {"stage1": move[setups].astype(int), "stage2": (y[direction_rows] == 0).astype(int)}
         self.move_features, self.direction_features = list(MOVE_FEATURES), list(DIRECTION_FEATURES)
@@ -27,8 +32,8 @@ class EntryClassifiers:
         self.class_weights, self.training_rows, self.class_counts = {}, {}, {}
         params = dict(objective="binary:logistic", tree_method="hist", n_jobs=1,
                       random_state=42, max_depth=max_depth, n_estimators=n_estimators,
-                      min_child_weight=100, learning_rate=.04, subsample=.7,
-                      colsample_bytree=.7, reg_lambda=50, reg_alpha=5)
+                      min_child_weight=20 if setup_rule else 100, learning_rate=.04, subsample=.7,
+                      colsample_bytree=.7, reg_lambda=20 if setup_rule else 50, reg_alpha=2 if setup_rule else 5)
         for name, mask, columns in [
             ("stage1", setups, self.move_features),
             ("stage2", direction_rows, self.direction_features),
@@ -37,7 +42,13 @@ class EntryClassifiers:
             if len(np.unique(target)) != 2:
                 raise ValueError(f"{name} requires both binary classes")
             weights = compute_sample_weight("balanced", target)
-            model = xgb.XGBClassifier(**params)
+            stage_params = dict(params)
+            if name == "stage2" and setup_rule is not None:
+                # Setup conditioning yields far fewer observations than general
+                # candle fitting. Limit split freedom on this smaller sample.
+                stage_params.update(min_child_weight=100, reg_lambda=60,
+                                    reg_alpha=5, subsample=.65, colsample_bytree=.5)
+            model = xgb.XGBClassifier(**stage_params)
             model.fit(X.loc[mask, columns], target, sample_weight=weights)
             setattr(self, name, model)
             self.training_rows[name] = len(target)
@@ -45,11 +56,138 @@ class EntryClassifiers:
             self.class_weights[name] = [float(weights[target == value][0]) for value in [0, 1]]
         return self
 
-    def predict_scores(self, X):
+    def setup_mask(self, X):
+        if getattr(self, "setup_rule", None) is not None:
+            from entry_ai.decision.setup_events import setup_event_mask
+            return setup_event_mask(X, **self.setup_rule)
+        if self.trigger_conditioned:
+            return X.price_action_side.to_numpy() != 2
+        return np.ones(len(X), bool)
+
+    @staticmethod
+    def apply_calibration(scores, calibration):
+        if calibration.get("method") not in {"sigmoid", "balanced_logit_offset"}:
+            return scores
+        clipped = np.clip(scores.astype(float), 1e-7, 1 - 1e-7)
+        z = calibration["slope"] * np.log(clipped / (1 - clipped)) + calibration["intercept"]
+        return 1 / (1 + np.exp(-np.clip(z, -50, 50)))
+
+    @staticmethod
+    def balanced_logit_intercept(scores, target):
+        """Correct the binary prior without stretching scores or changing ranks.
+
+        With exact class-balanced weights, the fixed-slope log-loss optimum has
+        weighted mean probability 0.5. This is a balanced-prior ranking score,
+        not an estimate of the natural market class probability.
+        """
+        scores, target = np.asarray(scores, float), np.asarray(target)
+        if scores.shape != target.shape or scores.ndim != 1 or set(np.unique(target)) != {0, 1}:
+            raise ValueError("Balanced centering requires aligned binary classes")
+        if not np.isfinite(scores).all() or np.any((scores < 0) | (scores > 1)):
+            raise ValueError("Balanced centering requires finite probabilities")
+        weights = compute_sample_weight("balanced", target)
+        clipped = np.clip(scores, 1e-7, 1 - 1e-7)
+        logits = np.log(clipped / (1 - clipped))
+        low, high = -50., 50.
+        for _ in range(100):
+            middle = (low + high) / 2
+            mapped = 1 / (1 + np.exp(-np.clip(logits + middle, -50, 50)))
+            if np.average(mapped, weights=weights) < .5:
+                low = middle
+            else:
+                high = middle
+        return float((low + high) / 2)
+
+    def calibrate(self, X, labels, horizon=12):
+        """2024 is held out from booster fitting; never use validation/test targets.
+
+        Stage 1 retains an audited monotone sigmoid only if both losses improve.
+        Stage 2 uses a fixed-slope balanced-prior correction, audited on the
+        second half and refit on the reserve. It cannot improve rank ordering.
+        """
+        labels = np.asarray(labels)
+        if labels.ndim != 1 or len(labels) != len(X) or not np.isin(labels, [0, 1, 2]).all():
+            raise ValueError("Expected aligned CALL=0, PUT=1, NO_TRADE=2 calibration labels")
+        reserve_times = pd.to_datetime(X["timestamp"], utc=True).dt.tz_convert("Asia/Kolkata")
+        if reserve_times.isna().any() or not (reserve_times.dt.year == 2024).all():
+            raise ValueError("Calibration must use only the held-out 2024 training reserve")
+        self.calibration = {}
+        raw = self.predict_raw_scores(X)
+        setups = self.setup_mask(X)
+        for name, scores, mask, target in [
+            ("stage1", raw[0], setups, (labels != 2).astype(int)),
+            ("stage2", raw[1], setups & (labels != 2), (labels == 0).astype(int)),
+        ]:
+            scores, target = scores[mask], target[mask]
+            if len(scores) == 0:
+                raise ValueError(f"No calibration setup rows for {name}")
+            times = pd.to_datetime(X.loc[mask, "timestamp"], utc=True)
+            audit_start = pd.Timestamp("2024-07-01T00:00:00+05:30")
+            mapping = (times + pd.Timedelta(minutes=horizon) < audit_start).to_numpy()
+            audit = (times >= audit_start).to_numpy()
+            info = {"method": "identity", "rows": len(scores), "mapping_fit_rows": int(mapping.sum()),
+                    "audit_rows": int(audit.sum()), "audit_start": audit_start.isoformat(), "purge_minutes": horizon,
+                    "first_timestamp": str(X.loc[mask, "timestamp"].iloc[0]),
+                    "last_timestamp": str(X.loc[mask, "timestamp"].iloc[-1])}
+            if mapping.sum() >= 100 and audit.sum() >= 100 and len(np.unique(target[mapping])) == 2 and len(np.unique(target[audit])) == 2:
+                if name == "stage2":
+                    offset = self.balanced_logit_intercept(scores[mapping], target[mapping])
+                    calibrated = self.apply_calibration(scores[audit], {
+                        "method": "balanced_logit_offset", "slope": 1., "intercept": offset})
+                    audit_weights = compute_sample_weight("balanced", target[audit])
+                    final_offset = self.balanced_logit_intercept(scores, target)
+                    final = self.apply_calibration(scores, {
+                        "method": "balanced_logit_offset", "slope": 1., "intercept": final_offset})
+                    weights = compute_sample_weight("balanced", target)
+                    info.update(method="balanced_logit_offset", slope=1., intercept=final_offset,
+                        mapping_intercept=offset, audit_weighting="exact_class_balanced",
+                        centering_target=.5, class_counts=np.bincount(target, minlength=2).tolist(),
+                        raw_balanced_mean=float(np.average(scores, weights=weights)),
+                        mapped_balanced_mean=float(np.average(final, weights=weights)),
+                        raw_brier=float(brier_score_loss(target[audit], scores[audit], sample_weight=audit_weights)),
+                        mapped_brier=float(brier_score_loss(target[audit], calibrated, sample_weight=audit_weights)),
+                        raw_log_loss=float(log_loss(target[audit], scores[audit], sample_weight=audit_weights)),
+                        mapped_log_loss=float(log_loss(target[audit], calibrated, sample_weight=audit_weights)))
+                    info["audit_improved"] = (info["mapped_brier"] < info["raw_brier"]
+                                              and info["mapped_log_loss"] < info["raw_log_loss"])
+                    self.calibration[name] = info
+                    continue
+                clipped = np.clip(scores.astype(float), 1e-7, 1 - 1e-7)
+                logits = np.log(clipped / (1 - clipped)).reshape(-1, 1)
+                fitted = LogisticRegression(C=1., solver="lbfgs").fit(logits[mapping], target[mapping])
+                calibrated = fitted.predict_proba(logits[audit])[:, 1]
+                info.update(raw_brier=float(brier_score_loss(target[audit], scores[audit])),
+                    mapped_brier=float(brier_score_loss(target[audit], calibrated)),
+                    raw_log_loss=float(log_loss(target[audit], scores[audit])),
+                    mapped_log_loss=float(log_loss(target[audit], calibrated)))
+                # A natural-prior mapping can minimize log loss by predicting
+                # MOVE everywhere in a tight-barrier setup population. Retain
+                # discrimination at the fixed .5 classification threshold too.
+                def balanced_accuracy(probability):
+                    prediction = probability >= .5
+                    return float(np.mean([np.mean(prediction[target[audit] == side] == side)
+                                          for side in (0, 1)]))
+                info.update(raw_balanced_accuracy=balanced_accuracy(scores[audit]),
+                            mapped_balanced_accuracy=balanced_accuracy(calibrated))
+                if (fitted.coef_[0, 0] > 0 and info["mapped_brier"] < info["raw_brier"]
+                        and info["mapped_log_loss"] < info["raw_log_loss"]
+                        and info["mapped_balanced_accuracy"] >= info["raw_balanced_accuracy"]
+                        and info["mapped_balanced_accuracy"] > .5):
+                    fitted.fit(logits, target)
+                    if fitted.coef_[0, 0] > 0:
+                        info.update(method="sigmoid", slope=float(fitted.coef_[0, 0]), intercept=float(fitted.intercept_[0]))
+            self.calibration[name] = info
+        return self
+
+    def predict_raw_scores(self, X):
         if not np.isfinite(X[self.model_input_features].to_numpy(float)).all():
             raise ValueError("Model inputs must be finite")
         return (self.stage1.predict_proba(X[self.move_features])[:, 1],
                 self.stage2.predict_proba(X[self.direction_features])[:, 1])
+
+    def predict_scores(self, X):
+        return tuple(self.apply_calibration(scores, getattr(self, "calibration", {}).get(name, {}))
+                     for name, scores in zip(["stage1", "stage2"], self.predict_raw_scores(X)))
 
     def save(self, directory):
         directory = Path(directory)
@@ -60,12 +198,14 @@ class EntryClassifiers:
             "architecture": "two_binary_market_classifiers",
             "feature_pipeline_version": FEATURE_PIPELINE_VERSION,
             "trigger_conditioned": self.trigger_conditioned,
+            "setup_rule": self.setup_rule,
+            "calibration": self.calibration,
             "stage1_features": self.move_features, "stage2_features": self.direction_features,
             "model_input_features": self.model_input_features,
             "class_weights": self.class_weights, "training_rows": self.training_rows,
             "class_counts": self.class_counts,
             "classes": {"stage1": ["NO_TRADE", "MOVE"], "stage2": ["PUT", "CALL"]},
-            "score_semantics": "class-balanced binary logistic scores; natural-frequency probabilities are not calibrated",
+            "score_semantics": "Stage1: balanced booster with training-reserve sigmoid only when its chronological audit improves Brier and log loss. Stage2: fixed-slope log-odds intercept correction to mean 0.5 under exact class-balanced reserve weights; preserves ranks and represents a balanced prior, not natural event probabilities. Audit losses are reported even when they do not improve. Identity stages remain uncalibrated.",
             "parameters": {name: getattr(self, name).get_params() for name in ["stage1", "stage2"]},
         })
 
@@ -77,6 +217,8 @@ class EntryClassifiers:
             raise ValueError("Model feature pipeline is incompatible; retrain with " + FEATURE_PIPELINE_VERSION)
         obj = cls()
         obj.trigger_conditioned = metadata.get("trigger_conditioned", False)
+        obj.setup_rule = metadata.get("setup_rule")
+        obj.calibration = metadata.get("calibration", {})
         obj.move_features, obj.direction_features = metadata["stage1_features"], metadata["stage2_features"]
         obj.model_input_features = metadata["model_input_features"]
         obj.class_weights, obj.class_counts = metadata["class_weights"], metadata["class_counts"]
