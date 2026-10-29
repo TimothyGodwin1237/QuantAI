@@ -1,0 +1,17 @@
+{
+  "status": "frozen",
+  "frozen_at_utc": "2026-10-29T08:38:41.457830+00:00",
+  "development_stop_exclusive": "2026-01-01",
+  "hashes": {
+    "protocol.json": "57dc82c5580c42e0f397f4c6542593d41aa8735ac3946ce8bf557762e6a7f165",
+    "inputs.json": "f0082bd9a8fc0e87ddf451f5956240e8e74b0f94ef8ce4f628fda513245c872c",
+    "options_context.json": "85820235f8f6e0d4ff1ac4d41872a16fffabc304d546c5f6bd631371da107a23",
+    "stage1.json": "e2b2782a50d63fd02e5d8616ffbbff9c7a1abaabca08f573155cac91133233de",
+    "stage2.json": "11b4568e3a66d0977cec2c67235d60cabeb656f10e1f7aacaea5d828a42f666e",
+    "fit.json": "42853c4297e00ad2c0970ce10dc4596000c744de6b775e49f9a08d23b88d6cfc",
+    "training_positions.npz": "cac6312321b5ae566fae07615678b61bde998ada3a3ff9a60055d4dff9c20c99",
+    "frozen_selection.json": "b0b94132711f71569279b68ef44d0a57dd04481654847279b7a07f0ceee3ebdf",
+    "selection_predictions.csv": "0350160ef1f214907ac42d92631acbb541a237caf41cf82738af0864cf86c032",
+    "results.json": "cf0f274b897b8ad8443990e4e390a44c4a672c3258fded9f22be0b7bada02b4e"
+  }
+}

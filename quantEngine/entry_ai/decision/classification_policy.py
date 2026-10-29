@@ -69,7 +69,25 @@ class ConfidencePolicy:
                 raise ValueError("Confirmation and reversal cooldown must be positive integers")
 
 
-def confidence_decisions(move_scores, call_scores, positions, sessions, policy, return_reasons=False, context=None):
+def confidence_decisions(move_scores, call_scores, positions, sessions, policy, return_reasons=False, context=None,
+                         return_trace=False):
+    """Replay the selected policy, optionally exposing its actual decision gates.
+
+    With ``return_trace=True`` return (decisions, reasons, trace), independently
+    of return_reasons. Static gate masks retain overlapping vetoes. Confirmation
+    and cooldown expose separate eligible/passed masks because their stateful
+    checks are only applied after earlier gates pass. The funnel follows mask
+    insertion order and is descriptive, not a unique causal attribution.
+    """
+    if not isinstance(return_trace, bool):
+        raise ValueError("return_trace must be boolean")
+    gate_masks = {}
+
+    def gate(name, predicate):
+        if return_trace:
+            gate_masks[name] = np.asarray(predicate, dtype=bool).copy()
+        return predicate
+
     move, call = np.asarray(move_scores), np.asarray(call_scores)
     positions, sessions = np.asarray(positions), np.asarray(sessions)
     if not (move.ndim == 1 and move.shape == call.shape == positions.shape == sessions.shape):
@@ -78,9 +96,11 @@ def confidence_decisions(move_scores, call_scores, positions, sessions, policy, 
         raise ValueError("Scores must be in [0, 1]")
     if np.any(np.diff(positions) <= 0):
         raise ValueError("Positions must increase chronologically")
-    qualified = (move >= policy.move_threshold) & (np.abs(2 * call - 1) + 1e-12 >= policy.minimum_direction_margin)
+    move_gate = gate("stage1_move", move >= policy.move_threshold)
+    margin_gate = gate("direction_margin", np.abs(2 * call - 1) + 1e-12 >= policy.minimum_direction_margin)
+    qualified = move_gate & margin_gate
     sides = np.where(call >= .5, 0, 1)
-    qualified &= np.where(sides == 0, call >= policy.call_threshold, 1 - call >= policy.put_threshold)
+    qualified &= gate("direction_confidence", np.where(sides == 0, call >= policy.call_threshold, 1 - call >= policy.put_threshold))
     if policy.direction_source == "price_action":
         if context is None:
             raise ValueError("Price-action policy requires causal candle context")
@@ -89,11 +109,12 @@ def confidence_decisions(move_scores, call_scores, positions, sessions, policy, 
         if (sides.shape != move.shape or strength.shape != move.shape or not np.isfinite(strength).all()
                 or not np.isin(sides, [0, 1, 2]).all()):
             raise ValueError("Price-action context must align and be finite")
-        qualified = ((sides != 2) & (strength >= policy.minimum_price_strength) & (move >= policy.move_threshold)
-            & (np.abs(2 * call - 1) + 1e-12 >= policy.minimum_direction_margin)
-            & np.where(sides == 0, call >= policy.call_threshold, 1 - call >= policy.put_threshold))
+        qualified = (gate("price_action_trigger", sides != 2)
+            & gate("minimum_price_strength", strength >= policy.minimum_price_strength)
+            & move_gate & margin_gate
+            & gate("direction_confidence", np.where(sides == 0, call >= policy.call_threshold, 1 - call >= policy.put_threshold)))
         if policy.maximum_price_strength is not None:
-            qualified &= strength <= policy.maximum_price_strength
+            qualified &= gate("maximum_price_strength", strength <= policy.maximum_price_strength)
         trend_agrees = np.ones(len(move), dtype=bool)
         if policy.require_trend_alignment:
             if any(name not in context for name in ["ema_3_vs_8", "return_3m"]):
@@ -103,7 +124,7 @@ def confidence_decisions(move_scores, call_scores, positions, sessions, policy, 
                 raise ValueError("Trend context must align and be finite")
             direction = np.where(sides == 0, 1, -1)
             trend_agrees = (direction * ema > 0) & (direction * momentum > 0)
-            qualified &= trend_agrees
+            qualified &= gate("trend_alignment", trend_agrees)
     decisions = np.full(len(move), 2, dtype=np.int8)
     reasons = np.full(len(move), "STAGE1_BELOW_THRESHOLD", dtype=object)
     reasons[move >= policy.move_threshold] = "DIRECTION_BELOW_THRESHOLD"
@@ -124,7 +145,7 @@ def confidence_decisions(move_scores, call_scores, positions, sessions, policy, 
         finite = np.logical_and.reduce([np.isfinite(value) for value in values])
         sign = np.where(sides == 0, 1., -1.)
         aligned = finite & np.logical_and.reduce([sign * value > 0 for value in values])
-        qualified &= aligned
+        qualified &= gate("structural_alignment", aligned)
         reasons[~aligned] = "STRUCTURAL_15M_DIRECTION_VETO"
         reasons[~finite] = "STRUCTURAL_CONTEXT_UNAVAILABLE"
     if policy.block_chop_windows:
@@ -135,27 +156,38 @@ def confidence_decisions(move_scores, call_scores, positions, sessions, policy, 
         if minute.shape != move.shape:
             raise ValueError("Session context must align with scores")
         allowed = np.isfinite(minute) & (minute > 0) & (minute < 360) & ~((minute >= 120) & (minute < 255))
-        qualified &= allowed
+        qualified &= gate("session_window", allowed)
         reasons[~allowed] = "SESSION_WINDOW_BLOCKED"
     if policy.require_setup_event:
         if context is None:
             raise ValueError("Setup policy requires causal candle context")
-        setup = setup_event_mask(context, minimum_strength=policy.minimum_price_strength,
+        setup_output = setup_event_mask(context, minimum_strength=policy.minimum_price_strength,
                                  maximum_strength=policy.maximum_price_strength,
                                  max_extension_from_vwap_atr=policy.max_extension_from_vwap_atr,
-                                 max_consecutive_bars=policy.max_consecutive_bars)
+                                 max_consecutive_bars=policy.max_consecutive_bars,
+                                 return_components=return_trace)
+        if return_trace:
+            setup, components = setup_output
+            for name, predicate in components.items():
+                gate("setup." + name, predicate)
+        else:
+            setup = setup_output
         if setup.shape != move.shape:
             raise ValueError("Setup context must align with scores")
-        qualified &= setup
+        qualified &= gate("structural_setup", setup)
         reasons[~setup] = "NOT_STRUCTURAL_SETUP"
     last_position, last_session, last_side = -policy.cooldown_bars, None, None
     streak = 0
+    confirmation_passed = np.zeros(len(move), dtype=bool) if return_trace else None
+    cooldown_passed = np.zeros(len(move), dtype=bool) if return_trace else None
     for i in np.flatnonzero(qualified):
         contiguous = i > 0 and sessions[i] == sessions[i-1] and positions[i] == positions[i-1] + 1
         streak = streak + 1 if contiguous and qualified[i-1] and sides[i] == sides[i-1] else 1
         if streak < policy.confirmation_bars:
             reasons[i] = "AWAITING_DIRECTION_CONFIRMATION"
             continue
+        if return_trace:
+            confirmation_passed[i] = True
         reverse = last_side is not None and sides[i] != last_side
         cooldown = (policy.reversal_cooldown_bars if reverse and policy.reversal_cooldown_bars is not None
                     else policy.cooldown_bars)
@@ -163,10 +195,33 @@ def confidence_decisions(move_scores, call_scores, positions, sessions, policy, 
             reasons[i] = "REVERSAL_COOLDOWN" if reverse else "SAME_DIRECTION_COOLDOWN"
             continue
         decisions[i] = sides[i]
+        if return_trace:
+            cooldown_passed[i] = True
         reasons[i] = "REVERSAL_SIGNAL" if reverse and sessions[i] == last_session else "SIGNAL"
         if policy.direction_source == "price_action":
             reasons[i] = "PRICE_ACTION_" + reasons[i]
         last_position, last_session, last_side = positions[i], sessions[i], sides[i]
+    if return_trace:
+        remaining = np.ones(len(move), dtype=bool)
+        funnel = [{"gate": "input", "remaining": len(move), "removed": 0}]
+        for name, predicate in gate_masks.items():
+            before = int(remaining.sum())
+            remaining &= predicate
+            funnel.append({"gate": name, "remaining": int(remaining.sum()), "removed": before - int(remaining.sum())})
+        if not np.array_equal(remaining, qualified):
+            raise AssertionError("Trace gates differ from actual qualified predictions")
+        before = int(remaining.sum())
+        for name, predicate in (("confirmation", confirmation_passed), ("cooldown", cooldown_passed)):
+            count = int(predicate.sum())
+            funnel.append({"gate": name, "remaining": count, "removed": before - count})
+            before = count
+        trace = {"raw_qualified_decisions": np.where(qualified, sides, 2).astype(np.int8),
+            "raw_qualified_mask": qualified.copy(), "gate_masks": gate_masks,
+            "ordered_funnel": funnel,
+            "confirmation": {"eligible": qualified.copy(), "passed": confirmation_passed},
+            "cooldown": {"eligible": confirmation_passed.copy(), "passed": cooldown_passed},
+            "funnel_scope": "Ordered accounting of the same production predicates; overlapping static vetoes remain available in gate_masks. Stateful checks only apply where eligible is true."}
+        return decisions, reasons, trace
     return (decisions, reasons) if return_reasons else decisions
 
 

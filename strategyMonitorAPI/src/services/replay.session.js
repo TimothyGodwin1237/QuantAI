@@ -1,5 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { CandlePipeline } = require('./candle-pipeline');
+const { resolveModel } = require('./signals.service');
 const repository = require('./candles.repository');
 const SPEEDS = [1, 5, 10, 50, 'max'];
 function speedDelay(speed) {
@@ -28,6 +29,11 @@ class ReplaySession {
   }
   async start(input) {
     const range = this.repository.parseRange(input);
+    const selected = input.model_id ? resolveModel(input.model_id) : null;
+    const supported = selected?.supported_replay || (selected?.offline_only
+      ? { from_date: `${selected.evaluation_year}-01-01`, to_date: `${selected.evaluation_year}-12-31` } : null);
+    if (supported && (input.from_date < supported.from_date || input.to_date > supported.to_date))
+      throw new Error(`Selected model supports only ${supported.from_date} through ${supported.to_date} replay dates`);
     const speed = input.speed ?? this.speed; speedDelay(speed);
     this.stop(false); this.id = randomUUID(); this.speed = speed; this.state = 'preparing';
     const epoch = this.epoch;

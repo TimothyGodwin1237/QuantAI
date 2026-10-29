@@ -1,4 +1,11 @@
 const test = require('node:test');
+test('historical feed excludes malformed and off-minute source bars without repairing values', () => {
+  const { validMinuteCandle } = require('../src/services/candles.repository');
+  const good = { timestamp: '2021-01-04T04:00:00Z', open: 100, high: 102, low: 99, close: 101, volume: 0 };
+  assert.equal(validMinuteCandle(good), true);
+  for (const changed of [{ volume: -1 }, { volume: null }, { low: 101 }, { close: Infinity }, { timestamp: '2021-01-04T04:00:30Z' }])
+    assert.equal(validMinuteCandle({ ...good, ...changed }), false);
+});
 const assert = require('node:assert/strict');
 const { ReplaySession, speedDelay } = require('../src/services/replay.session');
 const { parseRange, calendarSummary } = require('../src/services/candles.repository');

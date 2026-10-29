@@ -1,5 +1,5 @@
 import pandas as pd
-from config.settings import get_settings
+from entry_ai.config.settings import get_settings
 
 def assign_session_id(df: pd.DataFrame) -> pd.Series:
     """

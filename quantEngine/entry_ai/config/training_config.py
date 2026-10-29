@@ -5,6 +5,7 @@ from entry_ai.labeling.breakout import BreakoutConfig
 @dataclass(frozen=True)
 class TrainingConfig:
     symbol: str = "NIFTY"
+    direction_architecture: str = "direct"
     labels: BreakoutConfig = field(default_factory=lambda: BreakoutConfig(
         horizon=24, lookback=5, minimum_move=.0008, atr_multiple=1.75,
         outcome="first_passage"))
@@ -31,6 +32,10 @@ class TrainingConfig:
     test_end: str = "2026-12-31T15:30:00+05:30"
     model_candidates: tuple = ((2, 180), (3, 180))
     output_dir: str = "artifacts/entry_ai"
+
+    def __post_init__(self):
+        if self.direction_architecture not in {"direct", "continuation"}:
+            raise ValueError("direction_architecture must be direct or continuation")
     
     # OLD
     # train_end: str = "2024-08-07T06:39:00Z"

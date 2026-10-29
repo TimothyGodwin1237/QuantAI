@@ -61,3 +61,6 @@ Desktop.ini
 # Temporary Files
 *.tmp
 *.temp
+
+# Or ignore all .joblib files globally:
+*.joblib

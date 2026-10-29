@@ -1,0 +1,153 @@
+{
+  "variant": "raw_cusum",
+  "stage1": {
+    "rows": 29249,
+    "class_counts": [
+      596,
+      28653
+    ],
+    "class_weights": [
+      24.53775167785235,
+      0.5104003071231634
+    ],
+    "parameters": {
+      "objective": "binary:logistic",
+      "tree_method": "hist",
+      "n_jobs": 1,
+      "random_state": 42,
+      "max_depth": 3,
+      "n_estimators": 180,
+      "learning_rate": 0.04,
+      "min_child_weight": 20,
+      "subsample": 0.7,
+      "colsample_bytree": 0.7,
+      "reg_lambda": 20,
+      "reg_alpha": 2
+    }
+  },
+  "stage2": {
+    "rows": 28653,
+    "class_counts": [
+      14916,
+      13737
+    ],
+    "class_weights": [
+      0.9604786806114239,
+      1.0429132998471282
+    ],
+    "parameters": {
+      "objective": "binary:logistic",
+      "tree_method": "hist",
+      "n_jobs": 1,
+      "random_state": 42,
+      "max_depth": 3,
+      "n_estimators": 180,
+      "learning_rate": 0.04,
+      "min_child_weight": 100,
+      "subsample": 0.65,
+      "colsample_bytree": 0.5,
+      "reg_lambda": 60,
+      "reg_alpha": 5
+    }
+  },
+  "move_features": [
+    "atr_pct",
+    "atr_zscore_60m",
+    "candle_range",
+    "candle_body",
+    "upper_wick",
+    "lower_wick",
+    "adx_14",
+    "bollinger_width",
+    "realized_volatility_10",
+    "rolling_volatility_20",
+    "atr_expansion",
+    "range_atr_ratio",
+    "setup_range_expansion_5m",
+    "setup_volume_expansion_5m",
+    "impulse_efficiency_abs_15m"
+  ],
+  "direction_features": [
+    "relative_velocity_3m",
+    "relative_velocity_15m",
+    "relative_velocity_60m",
+    "relative_acceleration_3_vs_15",
+    "relative_body_atr",
+    "relative_wick_pressure",
+    "relative_close_location",
+    "relative_vwap_atr",
+    "relative_trend_15m",
+    "relative_ema_slope_15m",
+    "relative_vwap_slope_15m",
+    "relative_body_dominance_5m",
+    "relative_breakout_freshness",
+    "opening_ahead_clearance_atr",
+    "opening_range_location",
+    "previous_day_ahead_clearance_atr",
+    "previous_day_behind_distance_atr"
+  ],
+  "stage1_target": "primary_move",
+  "direction_target": "primary_label equals causal event side; only primary move rows",
+  "calibration": {
+    "stage1": {
+      "method": "identity",
+      "rows": 3407,
+      "mapping_fit_rows": 1731,
+      "audit_rows": 1676,
+      "audit_start": "2025-04-01T00:00:00+05:30",
+      "purge_minutes": 30,
+      "first_timestamp": "2025-01-01T04:02:00+00:00",
+      "last_timestamp": "2025-06-30T09:28:00+00:00",
+      "raw_brier": 0.17113523493461183,
+      "mapped_brier": 0.030661147291534532,
+      "raw_log_loss": 0.5094499871391928,
+      "mapped_log_loss": 0.12489860836389825,
+      "raw_balanced_accuracy": 0.7407407407407407,
+      "mapped_balanced_accuracy": 0.5
+    },
+    "stage2": {
+      "method": "balanced_logit_offset",
+      "rows": 3330,
+      "mapping_fit_rows": 1710,
+      "audit_rows": 1620,
+      "audit_start": "2025-04-01T00:00:00+05:30",
+      "purge_minutes": 30,
+      "first_timestamp": "2025-01-01T04:02:00+00:00",
+      "last_timestamp": "2025-06-30T09:28:00+00:00",
+      "slope": 1.0,
+      "intercept": 0.005587368257174919,
+      "mapping_intercept": 0.005587368257174919,
+      "raw_brier": 0.25038227704828425,
+      "mapped_brier": 0.2503856631967478,
+      "raw_log_loss": 0.6939108107320001,
+      "mapped_log_loss": 0.6939180424863541
+    }
+  },
+  "input_cache_sha256": "c141f1cc8578e5c7b7bcb318c6eabe0ac05587561db95e2ae87c584e7ff04399",
+  "options_cache_sha256": "87fb22dbfb810b93b65d5a5f57bbbf87cd593bf6eec281d277758ff4f9a46e0f",
+  "protocol_sha256": "57dc82c5580c42e0f397f4c6542593d41aa8735ac3946ce8bf557762e6a7f165",
+  "source_hashes": {
+    "entry_ai\\raw_events\\core.py": "69ab3d89a69b93c07e8702e1ee44ba01e8fcf35d9672a9873d429d520589adc4",
+    "entry_ai\\raw_events\\models.py": "53b6a9bb77a52b4d6afae82f37bf55804d3f88232c761ac69e63063b5bd0407b",
+    "entry_ai\\raw_events\\events.py": "7702d8b7da8c81fe318f05fd838df62559804cb693c2a14c626eec91f2455b65",
+    "entry_ai\\features\\setup_relative.py": "ed7e55cc0674782520c981a75245c77d25ecfea7afb1acdbe2daaa5edd1503f4",
+    "entry_ai\\labeling\\breakout.py": "4b805b4593bb0d8b80b973950e14759f37d29d90507972d391b554c2d0cc9192",
+    "entry_ai\\training\\classifiers.py": "6d70e61b24b23ad886f5ef71476d3f75dbe4e8e8e07c4229c76e5c95d1bf2be9"
+  },
+  "hashes": {
+    "stage1.json": "e2b2782a50d63fd02e5d8616ffbbff9c7a1abaabca08f573155cac91133233de",
+    "stage2.json": "11b4568e3a66d0977cec2c67235d60cabeb656f10e1f7aacaea5d828a42f666e",
+    "training_positions.npz": "cac6312321b5ae566fae07615678b61bde998ada3a3ff9a60055d4dff9c20c99"
+  },
+  "training_label_quality": {
+    "rows": 28653,
+    "median_close_first_passage_bars": 4.0,
+    "both_close_barriers_within_horizon": 8119,
+    "same_first_intrabar_two_sided_ambiguous": 57,
+    "scope": "Training rows only. High/low dual-hit order is unknowable from OHLC; no alternative labels used for ranking."
+  },
+  "fit_first_timestamp": "2020-08-03T04:16:00+00:00",
+  "fit_last_timestamp": "2024-12-31T09:20:00+00:00",
+  "cal_first_timestamp": "2025-01-01T04:02:00+00:00",
+  "cal_last_timestamp": "2025-06-30T09:28:00+00:00"
+}

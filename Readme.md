@@ -1,5 +1,9 @@
 cd D:\QuantAI\quantEngine
+.\.venv\Scripts\Activate.ps1
 .\.venv\Scripts\python.exe -B -u -m entry_ai.train
+
+
+.\.venv\Scripts\python.exe -B -m entry_ai.train --direction-architecture continuation
 
 training_config.py => to change the dates
 

@@ -14,11 +14,38 @@ from entry_ai.trading_calendar import FEATURE_PIPELINE_VERSION
 
 
 class EntryClassifiers:
-    def fit(self, X, labels, max_depth=3, n_estimators=180, setup_rule=None):
+    @staticmethod
+    def feature_schema(direction_architecture="direct"):
+        if direction_architecture == "direct":
+            return list(DIRECTION_FEATURES), list(MODEL_INPUT_FEATURES), "signed_direction_v9"
+        if direction_architecture == "continuation":
+            from entry_ai.features.setup_relative import SETUP_RELATIVE_FEATURES, SETUP_RELATIVE_VERSION
+            # Preserve the existing candle eligibility/warmup population. Only
+            # the Stage 2 learner's columns change, not its observable timeline.
+            return (list(SETUP_RELATIVE_FEATURES),
+                    list(dict.fromkeys(MODEL_INPUT_FEATURES + SETUP_RELATIVE_FEATURES)),
+                    SETUP_RELATIVE_VERSION)
+        raise ValueError("Unknown direction architecture: " + str(direction_architecture))
+
+    @staticmethod
+    def setup_sides(X):
+        if "price_action_side" not in X:
+            raise ValueError("Continuation inference requires causal price_action_side")
+        sides = X.price_action_side.to_numpy()
+        if not np.isin(sides, [0, 1, 2]).all():
+            raise ValueError("Expected causal setup sides CALL=0, PUT=1, NONE=2")
+        return sides
+
+    def fit(self, X, labels, max_depth=3, n_estimators=180, setup_rule=None,
+            direction_architecture="direct"):
+        self.direction_architecture = direction_architecture
+        self.direction_features, self.model_input_features, self.direction_feature_version = self.feature_schema(direction_architecture)
+        if direction_architecture == "continuation" and setup_rule is None:
+            raise ValueError("Continuation training requires an explicit causal setup rule")
         y = np.asarray(labels)
         if y.ndim != 1 or len(X) != len(y) or not np.isin(y, [0, 1, 2]).all():
             raise ValueError("Expected aligned CALL=0, PUT=1, NO_TRADE=2 labels")
-        if not np.isfinite(X[MODEL_INPUT_FEATURES].to_numpy(float)).all():
+        if not np.isfinite(X[self.model_input_features].to_numpy(float)).all():
             raise ValueError("Model inputs must be finite stationary features")
         move = y != 2
         self.setup_rule = setup_rule
@@ -27,8 +54,12 @@ class EntryClassifiers:
         setups = self.setup_mask(X)
         direction_rows = setups & move
         targets = {"stage1": move[setups].astype(int), "stage2": (y[direction_rows] == 0).astype(int)}
-        self.move_features, self.direction_features = list(MOVE_FEATURES), list(DIRECTION_FEATURES)
-        self.model_input_features = list(MODEL_INPUT_FEATURES)
+        if direction_architecture == "continuation":
+            sides = self.setup_sides(X)
+            if not np.isin(sides[direction_rows], [0, 1]).all():
+                raise ValueError("Continuation targets require directional setups")
+            targets["stage2"] = (y[direction_rows] == sides[direction_rows]).astype(int)
+        self.move_features = list(MOVE_FEATURES)
         self.class_weights, self.training_rows, self.class_counts = {}, {}, {}
         params = dict(objective="binary:logistic", tree_method="hist", n_jobs=1,
                       random_state=42, max_depth=max_depth, n_estimators=n_estimators,
@@ -182,12 +213,19 @@ class EntryClassifiers:
     def predict_raw_scores(self, X):
         if not np.isfinite(X[self.model_input_features].to_numpy(float)).all():
             raise ValueError("Model inputs must be finite")
-        return (self.stage1.predict_proba(X[self.move_features])[:, 1],
-                self.stage2.predict_proba(X[self.direction_features])[:, 1])
+        move = self.stage1.predict_proba(X[self.move_features])[:, 1]
+        direction = self.stage2.predict_proba(X[self.direction_features])[:, 1]
+        if getattr(self, "direction_architecture", "direct") == "continuation":
+            sides = self.setup_sides(X)
+            direction = np.select([sides == 0, sides == 1], [direction, 1 - direction], default=.5)
+        return move, direction
 
     def predict_scores(self, X):
-        return tuple(self.apply_calibration(scores, getattr(self, "calibration", {}).get(name, {}))
-                     for name, scores in zip(["stage1", "stage2"], self.predict_raw_scores(X)))
+        move, call = tuple(self.apply_calibration(scores, getattr(self, "calibration", {}).get(name, {}))
+                          for name, scores in zip(["stage1", "stage2"], self.predict_raw_scores(X)))
+        if getattr(self, "direction_architecture", "direct") == "continuation":
+            call = np.where(self.setup_sides(X) == 2, .5, call)
+        return move, call
 
     def save(self, directory):
         directory = Path(directory)
@@ -195,7 +233,10 @@ class EntryClassifiers:
         for name, filename in [("stage1", "stage1_move.json"), ("stage2", "stage2_direction.json")]:
             getattr(self, name).save_model(directory / filename)
         save_json(directory / "metadata.json", {
+            "artifact_schema_version": 2,
             "architecture": "two_binary_market_classifiers",
+            "direction_architecture": getattr(self, "direction_architecture", "direct"),
+            "direction_feature_version": getattr(self, "direction_feature_version", "signed_direction_v9"),
             "feature_pipeline_version": FEATURE_PIPELINE_VERSION,
             "trigger_conditioned": self.trigger_conditioned,
             "setup_rule": self.setup_rule,
@@ -204,7 +245,12 @@ class EntryClassifiers:
             "model_input_features": self.model_input_features,
             "class_weights": self.class_weights, "training_rows": self.training_rows,
             "class_counts": self.class_counts,
-            "classes": {"stage1": ["NO_TRADE", "MOVE"], "stage2": ["PUT", "CALL"]},
+            "classes": {"stage1": ["NO_TRADE", "MOVE"], "stage2":
+                ["REVERSAL", "CONTINUATION"] if getattr(self, "direction_architecture", "direct") == "continuation" else ["PUT", "CALL"]},
+            "prediction_classes": {"stage1": ["NO_TRADE", "MOVE"], "stage2": ["PUT", "CALL"]},
+            "direction_mapping": ("CALL=q on bullish setup, CALL=1-q on bearish setup; calibrate CALL; NONE=.5"
+                if getattr(self, "direction_architecture", "direct") == "continuation" else "CALL=stage2 probability"),
+            "calibration_targets": {"stage1": "MOVE", "stage2": "CALL"},
             "score_semantics": "Stage1: balanced booster with training-reserve sigmoid only when its chronological audit improves Brier and log loss. Stage2: fixed-slope log-odds intercept correction to mean 0.5 under exact class-balanced reserve weights; preserves ranks and represents a balanced prior, not natural event probabilities. Audit losses are reported even when they do not improve. Identity stages remain uncalibrated.",
             "parameters": {name: getattr(self, name).get_params() for name in ["stage1", "stage2"]},
         })
@@ -216,6 +262,16 @@ class EntryClassifiers:
         if metadata.get("feature_pipeline_version") != FEATURE_PIPELINE_VERSION:
             raise ValueError("Model feature pipeline is incompatible; retrain with " + FEATURE_PIPELINE_VERSION)
         obj = cls()
+        schema = metadata.get("artifact_schema_version", 1)
+        if schema not in (1, 2):
+            raise ValueError("Unsupported model artifact schema")
+        obj.direction_architecture = metadata.get("direction_architecture", "direct")
+        expected_direction, expected_inputs, expected_version = cls.feature_schema(obj.direction_architecture)
+        if schema == 1 and obj.direction_architecture != "direct":
+            raise ValueError("Continuation artifacts require explicit schema version 2")
+        obj.direction_feature_version = metadata.get("direction_feature_version", "signed_direction_v9")
+        if obj.direction_feature_version != expected_version:
+            raise ValueError("Incompatible direction representation version")
         obj.trigger_conditioned = metadata.get("trigger_conditioned", False)
         obj.setup_rule = metadata.get("setup_rule")
         obj.calibration = metadata.get("calibration", {})
@@ -223,8 +279,18 @@ class EntryClassifiers:
         obj.model_input_features = metadata["model_input_features"]
         obj.class_weights, obj.class_counts = metadata["class_weights"], metadata["class_counts"]
         obj.training_rows = metadata["training_rows"]
-        if obj.model_input_features != list(dict.fromkeys(obj.move_features + obj.direction_features)):
-            raise ValueError("Invalid saved feature union")
+        if (obj.move_features != MOVE_FEATURES or obj.direction_features != expected_direction
+                or obj.model_input_features != expected_inputs):
+            raise ValueError("Invalid saved feature union or architecture schema")
+        if schema == 2:
+            expected_classes = ["REVERSAL", "CONTINUATION"] if obj.direction_architecture == "continuation" else ["PUT", "CALL"]
+            if ("direction_architecture" not in metadata or "direction_feature_version" not in metadata
+                    or metadata.get("classes") != {"stage1": ["NO_TRADE", "MOVE"], "stage2": expected_classes}
+                    or metadata.get("prediction_classes") != {"stage1": ["NO_TRADE", "MOVE"], "stage2": ["PUT", "CALL"]}
+                    or metadata.get("calibration_targets") != {"stage1": "MOVE", "stage2": "CALL"}):
+                raise ValueError("Invalid model target/probability contract")
+        if obj.direction_architecture == "continuation" and (obj.setup_rule is None or not obj.trigger_conditioned):
+            raise ValueError("Continuation artifacts require setup conditioning")
         for name, filename, columns in [
             ("stage1", "stage1_move.json", obj.move_features),
             ("stage2", "stage2_direction.json", obj.direction_features),

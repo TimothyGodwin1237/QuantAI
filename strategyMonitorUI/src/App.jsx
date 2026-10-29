@@ -18,7 +18,8 @@ export default function App() {
   const [modelError, setModelError] = useState(null);
   const refreshModels = () => fetchModels().then(({ models: available }) => {
     setModels(available); setModelError(null);
-    setModelId(previous => available.some(m => m.id === previous) ? previous : available[0]?.id || '');
+    setModelId(previous => available.some(m => m.id === previous) ? previous
+      : available.find(m => !m.offline_only)?.id || available[0]?.id || '');
   }).catch(error => setModelError(error.message));
   useEffect(() => { refreshModels(); }, []);
   const [chartFocus, setChartFocus] = useState(null);

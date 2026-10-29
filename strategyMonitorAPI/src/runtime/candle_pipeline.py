@@ -16,6 +16,9 @@ from entry_ai.training.classifiers import EntryClassifiers
 from entry_ai.decision.classification_policy import ConfidencePolicy, confidence_decisions
 
 
+from entry_ai.raw_events.runtime import DevelopmentPipeline
+
+
 class CandlePipeline:
     def __init__(self, directory, seed):
         self.directory = Path(directory)
@@ -131,6 +134,10 @@ class CandlePipeline:
                     }
                     trace["stage2"] = {
                         "status": "executed", "function": "EntryClassifiers.predict_scores (second array)",
+                        "direction_architecture": getattr(self.model, "direction_architecture", "direct"),
+                        "learner_target": ("CONTINUATION" if getattr(self.model, "direction_architecture", "direct") == "continuation" else "CALL"),
+                        "score_mapping": ("Setup-relative probability converted to CALL, then CALL-calibrated"
+                            if getattr(self.model, "direction_architecture", "direct") == "continuation" else "CALL probability with saved calibration"),
                         "input_feature_order": self.model.direction_features,
                         "output": [float(call[i])], "output_class": "CALL",
                     }
@@ -183,7 +190,10 @@ def serve():
         try:
             request = json.loads(line)
             if request["method"] == "init":
-                pipeline = CandlePipeline(request["directory"], request.get("seed", []))
+                directory = Path(request["directory"])
+                manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
+                pipeline_type = DevelopmentPipeline if manifest.get('architecture') == 'raw_event_v2' else CandlePipeline
+                pipeline = pipeline_type(directory, request.get("seed", []))
                 result = {"ready": True, "run_id": pipeline.run_id, "warmup_candles": len(pipeline.history)}
             elif request["method"] == "process" and pipeline:
                 result = pipeline.process_closed_candles(request["candles"])

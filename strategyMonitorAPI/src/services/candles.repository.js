@@ -17,12 +17,21 @@ function normalize(row) {
   output.volume = Number(row.volume ?? 0);
   return output;
 }
+function validMinuteCandle(row) {
+  const time = new Date(row.timestamp).getTime();
+  const values = ['open', 'high', 'low', 'close', 'volume'].map(key => row[key] == null ? NaN : Number(row[key]));
+  const [open, high, low, close, volume] = values;
+  return Number.isFinite(time) && time % 60000 === 0 && values.every(Number.isFinite)
+    && Math.min(open, high, low, close) > 0 && volume >= 0
+    && high >= Math.max(open, close) && low <= Math.min(open, close);
+}
 async function loadRange(range) {
   const result = await db.query(`SELECT DISTINCT ON (timestamp) ${columns} FROM raw_underlying_candles
     WHERE symbol = 'NIFTY' AND interval = 'ONE_MINUTE' AND timestamp >= $1 AND timestamp < $2
     ORDER BY timestamp, id`, [range.from, range.until]);
-  if (!result.rows.length) throw new Error('No NIFTY candles exist in the selected dates');
-  return result.rows.map(normalize);
+  const valid = result.rows.filter(validMinuteCandle);
+  if (!valid.length) throw new Error('No valid minute-aligned NIFTY candles exist in the selected dates');
+  return valid.map(normalize);
 }
 async function loadWarmup(before, sessions = WARMUP_SESSIONS) {
   if (!Number.isFinite(Date.parse(before))) throw new Error('Invalid warmup timestamp');
@@ -50,7 +59,7 @@ async function loadWarmup(before, sessions = WARMUP_SESSIONS) {
       AND COALESCE(is_muhurat, false) = false
       AND open > 0 AND low > 0 AND high >= open AND high >= close AND low <= open AND low <= close
     ORDER BY timestamp, id`, [before, sessions]);
-  return result.rows.map(normalize);
+  return result.rows.filter(validMinuteCandle).map(normalize);
 }
 function calendarSummary(seed, before) {
   const localDate = timestamp => new Date(new Date(timestamp).getTime() + 330 * 60000).toISOString().slice(0, 10);
@@ -59,4 +68,4 @@ function calendarSummary(seed, before) {
   return { timezone: 'Asia/Kolkata', warmup_sessions: dates.length,
     previous_trading_date: dates.at(-1) || null, source: 'observed_database_sessions' };
 }
-module.exports = { parseRange, loadRange, loadWarmup, calendarSummary, WARMUP_SESSIONS };
+module.exports = { parseRange, loadRange, loadWarmup, calendarSummary, validMinuteCandle, WARMUP_SESSIONS };

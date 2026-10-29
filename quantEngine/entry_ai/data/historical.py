@@ -3,7 +3,7 @@ import hashlib
 import pandas as pd
 from tqdm.auto import tqdm
 
-from db.connection import get_engine, health_check
+from entry_ai.data.database import get_engine, health_check
 from entry_ai.artifacts import ROOT
 from entry_ai.data.training_data_filter import filter_training_data
 from entry_ai.features.feature_generator import build_causal_features

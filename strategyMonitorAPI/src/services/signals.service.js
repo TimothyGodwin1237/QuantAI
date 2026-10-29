@@ -2,12 +2,53 @@ const fs = require('node:fs');
 const path = require('node:path');
 const engineRoot = path.resolve(__dirname, '../../../quantEngine');
 const FEATURE_PIPELINE_VERSION = 'session_aware_setups_v9';
+function readDevelopmentModel(directory) {
+  const read = name => JSON.parse(fs.readFileSync(path.join(directory, name), 'utf8'));
+  const hash = name => require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(directory, name))).digest('hex');
+  const manifest = read('manifest.json'), verification = read('verification.json');
+  if (manifest.architecture !== 'raw_event_v2' || manifest.storage_version !== 'compact_model_inputs_v1' || verification.verification_passed !== true
+      || !Object.values(verification.checks).every(v => v === true)
+      || manifest.verification_sha256 !== hash('verification.json')
+      || manifest.freeze_sha256 !== hash('freeze.json') || manifest.metadata_sha256 !== hash('metadata.json'))
+    throw new Error('Development model integrity failed');
+  for (const [file, expected] of Object.entries(read('freeze.json').hashes)) {
+    if (path.basename(file) !== file || hash(file) !== expected) throw new Error(`Frozen model artifact changed: ${file}`);
+  }
+  const selection = read('results.json').selection;
+  let evaluation = null;
+  if (fs.existsSync(path.join(directory, 'evaluation_2026/verification.json'))) {
+    const receipt = read('evaluation_2026/verification.json');
+    const resultsPath = path.join(directory, 'evaluation_2026/results.json');
+    const relative = path.relative(engineRoot, resultsPath);
+    const expected = receipt.artifact_sha256[relative];
+    if (receipt.verification_passed !== true || !Object.values(receipt.checks).every(v => v === true)
+        || expected !== hash('evaluation_2026/results.json')) throw new Error('Evaluation integrity failed');
+    evaluation = read('evaluation_2026/results.json').final_test_metrics;
+  }
+  const output = { id: manifest.run_id, directory, run_id: manifest.run_id, modelRunId: manifest.run_id,
+    display_name: `Raw-event | 2020â€“2025 development | ${manifest.run_id}`, architecture: 'raw_event_v2',
+    offline_only: true, evaluation_year: 2026, supported_replay: manifest.supported_replay,
+    deployment_eligible: false, status: manifest.status, policy_profile: 'raw_event_diagnostic',
+    policy: manifest.selected_policy, symbol: 'NIFTY', source: 'computed_raw_event_inference',
+    modified: fs.statSync(path.join(directory, 'manifest.json')).mtime.toISOString() };
+  for (const [phase, metrics] of [['validation', selection], ['test', evaluation]]) {
+    output[`${phase}_signal_count`] = metrics?.frequency.actionable_event_count ?? null;
+    output[`${phase}_signals_per_session`] = metrics?.frequency.mean_events_per_session ?? null;
+    output[`${phase}_resolved_signal_count`] = metrics?.actionable.resolved_signal_count ?? null;
+    output[`${phase}_strict_precision`] = metrics?.actionable.strict_directional_precision ?? null;
+    output[`${phase}_resolved_precision`] = metrics?.actionable.resolved_directional_precision ?? null;
+  }
+  return output;
+}
 function listModels() {
   const base = path.join(engineRoot, 'artifacts/entry_ai');
-  if (!fs.existsSync(base)) return [];
-  return fs.readdirSync(base, { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => {
+  const production = !fs.existsSync(base) ? [] : fs.readdirSync(base, { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => {
     try {
-      const model = readModel(path.join(base, d.name));
+      const directory = path.join(base, d.name);
+      const root = JSON.parse(fs.readFileSync(path.join(directory, 'manifest.json'), 'utf8'));
+      if (root.architecture === 'raw_event_v2') return [readDevelopmentModel(directory)];
+      if (root.architecture === 'raw_event_v1') return [];
+      const model = readModel(directory);
       return [{ id: d.name, run_id: model.run_id, architecture: model.architecture,
         deployment_eligible: model.deployment_eligible, status: model.status,
         feature_pipeline_version: model.feature_pipeline_version,
@@ -23,7 +64,8 @@ function listModels() {
         validation_strict_precision: model.validation_strict_precision, test_strict_precision: model.test_strict_precision,
         modified: fs.statSync(path.join(model.directory, 'manifest.json')).mtime.toISOString() }];
     } catch { return []; }
-  }).sort((a, b) => b.modified.localeCompare(a.modified));
+  });
+  return production.sort((a, b) => b.modified.localeCompare(a.modified));
 }
 function resolveModel(modelId, { requireApproved = false } = {}) {
   const base = path.join(engineRoot, 'artifacts/entry_ai');
@@ -32,18 +74,20 @@ function resolveModel(modelId, { requireApproved = false } = {}) {
     return model;
   };
   if (modelId !== undefined) {
-    if (typeof modelId !== 'string' || !listModels().some(m => m.id === modelId)) throw new Error('Selected model is unavailable or incomplete');
-    return ensureApproved(readModel(path.join(base, modelId)));
+    if (typeof modelId !== 'string') throw new Error('Selected model is unavailable or incomplete');
+    const selected = listModels().find(m => m.id === modelId);
+    if (!selected) throw new Error('Selected model is unavailable or incomplete');
+    return ensureApproved(readModel(path.join(base, selected.id)));
   }
   if (process.env.ENTRY_AI_RUN_DIR) return ensureApproved(readModel(path.resolve(process.env.ENTRY_AI_RUN_DIR)));
   const candidates = listModels().filter(model => !requireApproved || model.deployment_eligible);
-  if (!candidates.length) throw new Error(requireApproved
-    ? 'No approved session-aware model is available for live inference'
-    : 'No compatible session-aware Entry AI model is available; retrain with session_aware_setups_v9 features');
-  return ensureApproved(readModel(path.join(base, candidates[0].id)));
+  if (!candidates.length) throw new Error(requireApproved ? 'No approved model is available for live inference' : 'No verified model is available; run python -m entry_ai.train');
+  return resolveModel(candidates[0].id, { requireApproved });
 }
+
 function readModel(directory) {
   const manifest = JSON.parse(fs.readFileSync(path.join(directory, 'manifest.json'), 'utf8'));
+  if (manifest.architecture === 'raw_event_v2') return readDevelopmentModel(directory);
   if (manifest.feature_pipeline_version !== FEATURE_PIPELINE_VERSION) throw new Error('Model uses incompatible calendar features; retraining is required');
   if (manifest.verification_passed !== true) throw new Error('Model verification is incomplete or failed');
   if (!manifest.selected_policy) throw new Error('Model manifest has no selected confidence policy');

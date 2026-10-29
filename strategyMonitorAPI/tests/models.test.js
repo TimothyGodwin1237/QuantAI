@@ -3,7 +3,30 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { readModel, resolveModel, FEATURE_PIPELINE_VERSION } = require('../src/services/signals.service');
+const { readModel, resolveModel, listModels, FEATURE_PIPELINE_VERSION } = require('../src/services/signals.service');
+
+test('compact model discovery checks frozen files and retains offline status', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'compact-entry-ai-'));
+  const hash = file => require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(directory, file))).digest('hex');
+  const write = (file, value) => fs.writeFileSync(path.join(directory, file), JSON.stringify(value));
+  try {
+    write('stage1.json', {}); write('stage2.json', {}); write('metadata.json', {});
+    write('freeze.json', { hashes: { 'stage1.json': hash('stage1.json'), 'stage2.json': hash('stage2.json') } });
+    write('verification.json', { verification_passed: true, checks: { independent_policy: true } });
+    write('results.json', { selection: { frequency: {}, actionable: {} } });
+    write('manifest.json', { architecture: 'raw_event_v2', storage_version: 'compact_model_inputs_v1', run_id: 'test',
+      verification_sha256: hash('verification.json'), freeze_sha256: hash('freeze.json'), metadata_sha256: hash('metadata.json'),
+      supported_replay: { from_date: '2020-01-01', to_date: '2026-12-31' } });
+    const model = readModel(directory);
+    assert.equal(model.offline_only, true); assert.equal(model.deployment_eligible, false);
+    assert.equal(model.supported_replay.from_date, '2020-01-01');
+    write('stage1.json', { tampered: true });
+    assert.throws(() => readModel(directory), /Frozen model artifact changed/);
+  } finally {
+    assert.ok(path.resolve(directory).startsWith(path.resolve(os.tmpdir()) + path.sep));
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 test('model feature contracts and independently verified precision gate live eligibility', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'strategy-monitor-model-'));

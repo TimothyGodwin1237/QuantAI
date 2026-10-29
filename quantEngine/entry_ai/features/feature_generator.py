@@ -34,11 +34,13 @@ def build_causal_features(data: pd.DataFrame, sessions=None, *, show_progress=Fa
     from .regime import add_regime_features
     from .specialist import add_specialist_features
     from .classification import add_classification_features
+    from .setup_relative import add_setup_relative_features
 
     sessions = assign_session_id(data) if sessions is None else sessions
     out = data
     # Replay stays silent by default; training and verification opt into bars.
-    stages = [generate_features, add_regime_features, add_specialist_features, add_classification_features]
+    stages = [generate_features, add_regime_features, add_specialist_features,
+              add_classification_features, add_setup_relative_features]
     for stage in tqdm(stages, desc="Generating features", unit="stage", leave=False,
                       dynamic_ncols=True, disable=None if show_progress else True):
         out = stage(out, sessions)

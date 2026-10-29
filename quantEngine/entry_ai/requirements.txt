@@ -1,0 +1,9 @@
+numpy==2.5.2
+pandas==3.0.5
+xgboost==3.4.1
+scikit-learn==1.9.0
+joblib==1.5.3
+tqdm==4.70.1
+SQLAlchemy==2.0.52
+psycopg[binary]==3.3.4
+python-dotenv==1.2.2

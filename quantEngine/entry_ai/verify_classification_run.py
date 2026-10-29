@@ -244,11 +244,55 @@ def independent_binary(y, scores, names):
     }
 
 
+def independent_setup_relative_features(frame):
+    """Reconstruct continuation coordinates without calling feature generation."""
+    source_names = ["price_action_side", "atr_pct", "return_3m", "return_15m", "return_60m",
+        "signed_body_atr", "wick_pressure_atr", "close_location_signed", "vwap_atr",
+        "structural_trend_15m", "structural_slope_15m", "structural_vwap_slope_15m",
+        "body_dominance_5m", "fresh_breakout_signed", "opening_high_atr", "opening_low_atr", "pdh_atr", "pdl_atr"]
+    arrays = {key: frame[key].to_numpy(float) for key in source_names}
+    side = arrays["price_action_side"]
+    valid = np.isfinite(frame[source_names].to_numpy(float)).all(axis=1) & np.isin(side, [0, 1, 2])
+    sign = np.select([side == 0, side == 1], [1., -1.], default=0.)
+    def ratio(numerator, denominator):
+        return np.divide(numerator, denominator, out=np.zeros(len(frame)), where=denominator > 0)
+    data = {}
+    for period in (3, 15, 60):
+        data[f"relative_velocity_{period}m"] = sign * ratio(arrays[f"return_{period}m"], arrays["atr_pct"] * period)
+    data["relative_acceleration_3_vs_15"] = data["relative_velocity_3m"] - data["relative_velocity_15m"]
+    for name, source in zip(["relative_body_atr", "relative_wick_pressure", "relative_close_location", "relative_vwap_atr",
+            "relative_trend_15m", "relative_ema_slope_15m", "relative_vwap_slope_15m", "relative_body_dominance_5m", "relative_breakout_freshness"], source_names[5:14]):
+        data[name] = sign * arrays[source]
+    data["opening_ahead_clearance_atr"] = sign * np.where(side == 0, arrays["opening_high_atr"], arrays["opening_low_atr"])
+    data["opening_range_location"] = sign * ratio(arrays["opening_high_atr"] + arrays["opening_low_atr"], arrays["opening_low_atr"] - arrays["opening_high_atr"])
+    data["previous_day_ahead_clearance_atr"] = sign * np.where(side == 0, arrays["pdh_atr"], arrays["pdl_atr"])
+    data["previous_day_behind_distance_atr"] = sign * np.where(side == 0, arrays["pdl_atr"], arrays["pdh_atr"])
+    result = pd.DataFrame(data, index=frame.index)
+    result.loc[~valid] = np.nan
+    return result.replace([np.inf, -np.inf], np.nan)
+
+
+def independent_raw_scores(models, frame):
+    move = models.stage1.predict_proba(frame[models.move_features])[:, 1]
+    if getattr(models, "direction_architecture", "direct") == "continuation":
+        matrix = independent_setup_relative_features(frame)
+        if list(matrix) != models.direction_features:
+            raise AssertionError("Continuation feature order differs from the independent contract")
+        np.testing.assert_allclose(frame[models.direction_features], matrix, rtol=1e-12, atol=1e-12)
+        side = frame.price_action_side.to_numpy()
+        if not np.isin(side, [0, 1, 2]).all():
+            raise ValueError("Invalid causal setup side")
+        q = models.stage2.predict_proba(matrix)[:, 1]
+        call = np.where(side == 0, q, np.where(side == 1, 1 - q, .5))
+    else:
+        call = models.stage2.predict_proba(frame[models.direction_features])[:, 1]
+    return move, call
+
+
 def independent_scores(models, frame):
     """Read booster probabilities and replay the saved mapping without the scorer."""
     outputs = []
-    for name, columns in [("stage1", models.move_features), ("stage2", models.direction_features)]:
-        raw = getattr(models, name).predict_proba(frame[columns])[:, 1]
+    for name, raw in zip(("stage1", "stage2"), independent_raw_scores(models, frame)):
         mapping = getattr(models, "calibration", {}).get(name, {})
         if mapping.get("method", "identity") == "identity":
             outputs.append(raw)
@@ -261,6 +305,8 @@ def independent_scores(models, frame):
             outputs.append(1 / (1 + np.exp(-linear)))
         else:
             raise ValueError("Unknown calibration method")
+    if getattr(models, "direction_architecture", "direct") == "continuation":
+        outputs[1] = np.where(frame.price_action_side.to_numpy() == 2, .5, outputs[1])
     return tuple(outputs)
 
 
@@ -276,7 +322,7 @@ def verify_calibration(models, frame, sessions, positions, config):
         keep = setups & (labels != 2) if name == "stage2" else setups
         target = (labels[keep] == 0).astype(int) if name == "stage2" else (labels[keep] != 2).astype(int)
         data = subset.loc[keep]
-        scores = getattr(models, name).predict_proba(data[columns])[:, 1]
+        scores = independent_raw_scores(models, data)[0 if name == "stage1" else 1]
         times = pd.to_datetime(data.timestamp, utc=True)
         boundary = pd.Timestamp("2024-07-01T00:00:00+05:30")
         mapping_rows = (times + pd.Timedelta(minutes=config.labels.horizon) < boundary).to_numpy()
@@ -404,6 +450,14 @@ def assert_same(a, b, name="root"):
 
 def verify(run_dir, prepared=None):
     run_dir = Path(run_dir).resolve()
+    protocol_path = run_dir / 'protocol.json'
+    if protocol_path.exists() and json.loads(protocol_path.read_text(encoding='utf-8')).get('version') == 'raw_event_development_v3':
+        from entry_ai.raw_events.workflow_verify import verify as verify_development
+        from entry_ai.raw_events.replay import verify_evaluation
+        receipt = verify_development(run_dir)
+        if (run_dir / 'evaluation_2026' / 'results.json').exists():
+            return verify_evaluation(run_dir)
+        return receipt
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
     frozen = json.loads((run_dir / "frozen_selection.json").read_text(encoding="utf-8"))
     checks = {}
@@ -418,10 +472,18 @@ def verify(run_dir, prepared=None):
     checks["exactly_two_model_artifacts"] = sorted(p.name for p in (run_dir / "model").glob("*")) == [
         "metadata.json", "stage1_move.json", "stage2_direction.json"]
     models = EntryClassifiers.load(run_dir / "model")
-    checks["feature_schemas_match"] = models.move_features == MOVE_FEATURES and models.direction_features == DIRECTION_FEATURES
+    continuation = getattr(models, "direction_architecture", "direct") == "continuation"
+    from entry_ai.features.setup_relative import SETUP_RELATIVE_FEATURES
+    expected_features = SETUP_RELATIVE_FEATURES if continuation else DIRECTION_FEATURES
+    checks["feature_schemas_match"] = models.move_features == MOVE_FEATURES and models.direction_features == expected_features
     forbidden = {"open", "high", "low", "close", "atr_14", "hour_of_day", "minute_of_hour", "time_sin", "time_cos",
                  "session_progress_percent", "atr_expansion", "realized_volatility_10", "rolling_volatility_20", "bollinger_width", "adx_14"}
-    checks["stage2_signed_feature_contract"] = not bool(forbidden.intersection(models.direction_features))
+    if continuation:
+        checks["stage2_setup_relative_feature_contract"] = bool(
+            models.direction_feature_version == "setup_relative_v1" and models.direction_features == SETUP_RELATIVE_FEATURES
+            and not forbidden.intersection(models.direction_features))
+    else:
+        checks["stage2_signed_feature_contract"] = not bool(forbidden.intersection(models.direction_features))
     checks["both_models_binary_logistic"] = all(json.loads(getattr(models, name).get_booster().save_config())[
         "learner"]["objective"]["name"] == "binary:logistic" for name in ["stage1", "stage2"])
     if prepared is None:
@@ -433,6 +495,10 @@ def verify(run_dir, prepared=None):
     config_data["labels"] = BreakoutConfig(**config_data["labels"])
     config_data["model_candidates"] = tuple(map(tuple, config_data["model_candidates"]))
     config = TrainingConfig(**config_data)
+    checks["direction_architecture_matches_configuration"] = bool(
+        models.direction_architecture == config.direction_architecture
+        == manifest.get("direction_architecture", "direct")
+        == frozen["selected_candidate"].get("direction_architecture", "direct"))
     # Reconstruct partition membership directly, independently of partition_positions().
     timestamps = pd.to_datetime(frame.timestamp, utc=True)
     finite = np.isfinite(frame[models.model_input_features].to_numpy(float)).all(1)
@@ -476,6 +542,11 @@ def verify(run_dir, prepared=None):
     setups = independent_model_scope(models, frame.iloc[base_train])
     targets = {"stage1": (train_labels[setups] != 2).astype(int),
                "stage2": (train_labels[setups & (train_labels != 2)] == 0).astype(int)}
+    if continuation:
+        direction_rows = setups & (train_labels != 2)
+        sides = frame.iloc[base_train].price_action_side.to_numpy()[direction_rows]
+        checks["continuation_training_has_directional_setups"] = bool(np.isin(sides, [0, 1]).all())
+        targets["stage2"] = (train_labels[direction_rows] == sides).astype(int)
     checks["training_labels_valid"] = bool(np.all(train_labels >= 0))
     checks["training_rows_and_balanced_weights"] = all(
         models.training_rows[name] == len(target)
