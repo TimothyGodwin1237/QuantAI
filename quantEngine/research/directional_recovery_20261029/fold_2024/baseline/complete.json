@@ -1,9 +1,0 @@
-{
-  "status": "complete",
-  "hashes": {
-    "frozen_selection.json": "684c4ba1ef562df630f3e60dbc48ce0fb4a5d3a6fd3415c7f4b4c1aa81a782d4",
-    "predictions.csv": "b08e03b2d2ea96066c7fec37255b6de239760b34ada589b8ece3f639e9a93cce",
-    "results.json": "0423aeaf3de555a2fe7b40e5d2a8ededec1a12ff3dc653755a036b4d98d60790",
-    "verification.json": "6eb80940e14cf0e53d6f72aa66d471c8064fa955503dfba428d8f6b7f2bc4263"
-  }
-}

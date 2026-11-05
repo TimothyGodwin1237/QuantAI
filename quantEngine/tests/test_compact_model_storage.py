@@ -56,15 +56,20 @@ def test_no_eligible_candidates_abstains_without_calling_an_empty_model():
     np.testing.assert_array_equal(raw_move,move)
     np.testing.assert_array_equal(raw_call,call)
 
-def test_entry_ai_imports_with_no_sibling_config_db_or_data(tmp_path):
+def test_entry_ai_training_cli_and_runtime_work_without_research_or_sibling_packages(tmp_path):
     shutil.copytree(ROOT/'entry_ai',tmp_path/'entry_ai',ignore=shutil.ignore_patterns('__pycache__'))
     env=dict(os.environ);env.pop('PYTHONPATH',None)
     result=subprocess.run([sys.executable,'-B','-c',
-        'import entry_ai.train; import entry_ai.raw_events.runtime; import entry_ai.raw_events.replay; '
-        'import sys; assert "db.connection" not in sys.modules; assert "config.settings" not in sys.modules'],
+        'import entry_ai.raw_events.workflow; import entry_ai.raw_events.runtime; import entry_ai.raw_events.replay; '
+        'import sys,runpy; assert "db.connection" not in sys.modules; assert "config.settings" not in sys.modules; '
+        'assert not any(n == "research" or n.startswith("research.") for n in sys.modules); '
+        'sys.argv=["entry_ai.train","--help"]; runpy.run_module("entry_ai.train",run_name="__main__")'],
         cwd=tmp_path,env=env,capture_output=True,text=True)
     assert result.returncode==0,result.stderr
+    assert 'Train the fixed raw-event continuation architecture' in result.stdout
     assert not (tmp_path/'data').exists()
+    assert not (tmp_path/'research').exists()
+    assert not (tmp_path/'artifacts').exists()
 
 def test_model_code_has_no_legacy_input_paths_or_sibling_imports():
     for path in (ROOT/'entry_ai').rglob('*.py'):
@@ -74,3 +79,14 @@ def test_model_code_has_no_legacy_input_paths_or_sibling_imports():
         for node in ast.walk(ast.parse(source)):
             if isinstance(node,ast.ImportFrom) and node.level==0:
                 assert (node.module or '').split('.')[0] not in {'research','db','config'},str(path)
+            if isinstance(node,ast.Import):
+                assert all(alias.name.split('.')[0] not in {'research','db','config'} for alias in node.names),str(path)
+
+
+def test_active_test_suite_has_no_imports_from_deleted_research_package():
+    for path in (ROOT/'tests').rglob('*.py'):
+        for node in ast.walk(ast.parse(path.read_text(encoding='utf-8-sig'))):
+            if isinstance(node,ast.ImportFrom) and node.level==0:
+                assert (node.module or '').split('.')[0]!='research',str(path)
+            if isinstance(node,ast.Import):
+                assert all(alias.name.split('.')[0]!='research' for alias in node.names),str(path)

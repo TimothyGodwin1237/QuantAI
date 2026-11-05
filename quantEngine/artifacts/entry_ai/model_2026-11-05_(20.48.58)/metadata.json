@@ -1,0 +1,101 @@
+{
+  "architecture": "raw_event_v2",
+  "run_id": "model_2026-11-05_(20.48.58)",
+  "model_files": {
+    "stage1": "stage1.json",
+    "stage2": "stage2.json"
+  },
+  "move_features": [
+    "atr_pct",
+    "atr_zscore_60m",
+    "candle_range",
+    "candle_body",
+    "upper_wick",
+    "lower_wick",
+    "adx_14",
+    "bollinger_width",
+    "realized_volatility_10",
+    "rolling_volatility_20",
+    "atr_expansion",
+    "range_atr_ratio",
+    "setup_range_expansion_5m",
+    "setup_volume_expansion_5m",
+    "impulse_efficiency_abs_15m"
+  ],
+  "direction_features": [
+    "relative_velocity_3m",
+    "relative_velocity_15m",
+    "relative_velocity_60m",
+    "relative_acceleration_3_vs_15",
+    "relative_body_atr",
+    "relative_wick_pressure",
+    "relative_close_location",
+    "relative_vwap_atr",
+    "relative_trend_15m",
+    "relative_ema_slope_15m",
+    "relative_vwap_slope_15m",
+    "relative_body_dominance_5m",
+    "relative_breakout_freshness",
+    "opening_ahead_clearance_atr",
+    "opening_range_location",
+    "previous_day_ahead_clearance_atr",
+    "previous_day_behind_distance_atr"
+  ],
+  "direction_target": "primary_label equals causal event side; only primary move rows",
+  "calibration": {
+    "stage1": {
+      "method": "identity",
+      "rows": 3407,
+      "mapping_fit_rows": 1731,
+      "audit_rows": 1676,
+      "audit_start": "2025-04-01T00:00:00+05:30",
+      "purge_minutes": 30,
+      "first_timestamp": "2025-01-01T04:02:00+00:00",
+      "last_timestamp": "2025-06-30T09:28:00+00:00",
+      "raw_brier": 0.17147434542465279,
+      "mapped_brier": 0.03071616788511044,
+      "raw_log_loss": 0.5103430538049292,
+      "mapped_log_loss": 0.12481397493647409,
+      "raw_balanced_accuracy": 0.7533509700176366,
+      "mapped_balanced_accuracy": 0.5
+    },
+    "stage2": {
+      "method": "balanced_logit_offset",
+      "rows": 3330,
+      "mapping_fit_rows": 1710,
+      "audit_rows": 1620,
+      "audit_start": "2025-04-01T00:00:00+05:30",
+      "purge_minutes": 30,
+      "first_timestamp": "2025-01-01T04:02:00+00:00",
+      "last_timestamp": "2025-06-30T09:28:00+00:00",
+      "slope": 1.0,
+      "intercept": 0.004594798423020664,
+      "mapping_intercept": 0.004594798423020664,
+      "raw_brier": 0.2507649476064517,
+      "mapped_brier": 0.2507670850219207,
+      "raw_log_loss": 0.6946847773572135,
+      "mapped_log_loss": 0.6946892160841863
+    }
+  },
+  "periods": {
+    "fit": [
+      "2020-01-01",
+      "2025-01-01"
+    ],
+    "cal": [
+      "2025-01-01",
+      "2025-07-01"
+    ],
+    "selection": [
+      "2025-07-01",
+      "2026-01-01"
+    ]
+  },
+  "supported_replay": {
+    "from_date": "2020-01-01",
+    "to_date": "2026-12-31"
+  },
+  "replay_scope": "Available historical database dates; 2020\u20132025 development replay, 2026 historical out-of-sample.",
+  "storage_version": "compact_model_inputs_v1",
+  "preprocessing_version": "minute_grid_before_features_and_confirmed_mock_exclusion_v1"
+}

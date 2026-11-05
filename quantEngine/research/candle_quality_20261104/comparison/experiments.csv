@@ -1,4 +1,0 @@
-year,variant,events,calls,puts,sessions,events_per_session,strict,resolved,captured,opportunities,stage2_auc,artifact_path,status
-2023,corrected_inputs,405,185,220,245,1.653061224489796,0.5259259259259259,0.5378787878787878,70,1680,0.5312732246868043,D:\QuantAI\quantEngine\research\candle_quality_20261104\comparison\fold_2023,research_complete_pending_full_audit
-2024,corrected_inputs,427,217,210,248,1.721774193548387,0.5152224824355972,0.5164319248826291,63,1899,0.526205203205917,D:\QuantAI\quantEngine\research\candle_quality_20261104\comparison\fold_2024,research_complete_pending_full_audit
-2025,corrected_inputs,432,216,216,248,1.7419354838709677,0.4583333333333333,0.46261682242990654,48,1796,0.5106277395788759,D:\QuantAI\quantEngine\research\candle_quality_20261104\comparison\fold_2025,research_complete_pending_full_audit
