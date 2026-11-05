@@ -1,0 +1,48 @@
+{
+  "variant": "recent_half_life",
+  "calibration": {
+    "method": "balanced_logit_offset",
+    "rows": 2863,
+    "mapping_fit_rows": 1922,
+    "audit_rows": 941,
+    "audit_start": "2022-04-01T00:00:00+05:30",
+    "purge_minutes": 30,
+    "first_timestamp": "2022-01-03T04:00:00+00:00",
+    "last_timestamp": "2022-06-30T09:28:00+00:00",
+    "slope": 1.0,
+    "intercept": 0.010327865121025709,
+    "mapping_intercept": 0.010327865121025709,
+    "raw_brier": 0.25015623512174595,
+    "mapped_brier": 0.2501657744465629,
+    "raw_log_loss": 0.6934898131878257,
+    "mapped_log_loss": 0.6935098729978677
+  },
+  "rows": 8948,
+  "parameters": {
+    "objective": "binary:logistic",
+    "tree_method": "hist",
+    "n_jobs": 1,
+    "random_state": 42,
+    "max_depth": 3,
+    "n_estimators": 180,
+    "learning_rate": 0.04,
+    "min_child_weight": 100,
+    "subsample": 0.65,
+    "colsample_bytree": 0.5,
+    "reg_lambda": 60,
+    "reg_alpha": 5
+  },
+  "class_weight_sums": [
+    4474.0,
+    4474.0
+  ],
+  "effective_sample_size": 8204.949177622604,
+  "raw_weight_range": [
+    0.37590744427897776,
+    1.0
+  ],
+  "hashes": {
+    "stage2.json": "435b9b5fb1f4df2f8002e722aa183f971ee4ba07803fbfa064ce6ff1196550f8",
+    "weights.npz": "d2fcab6f71e63a6e348a9ebb12e7253825982bda49bb2ad2bc4f5e970d14892d"
+  }
+}

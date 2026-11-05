@@ -1,6 +1,7 @@
 const express = require('express');
 const { timingSafeEqual } = require('node:crypto');
 const { getHistoricalCandles } = require('../controllers/candles.controller');
+const { getOptionCandles } = require('../controllers/options.controller');
 const { getHealth, getDateBounds } = require('../controllers/status.controller');
 const live = require('../services/live.service');
 const router = express.Router();
@@ -11,6 +12,7 @@ router.get('/models', (req, res) => {
 router.get('/health', getHealth);
 router.get('/date-bounds', getDateBounds);
 router.get('/historical-candles', getHistoricalCandles);
+router.get('/option-candles', getOptionCandles);
 router.post('/historical-candles', getHistoricalCandles);
 router.all('/backtest-run', (req, res) => res.status(410).json({ error: 'Use the /ws/replay WebSocket to control pipeline playback.' }));
 router.post('/live/candles', async (req, res) => {

@@ -82,7 +82,7 @@ async function main() {
     assert.equal(received.length, rows.length);
     const receipt = { verification_passed: true, day, model_id: model.id, batch: stats, websocket: compare(received),
       prefix_and_single_candle_parity: true, invalid_development_replay_dates_rejected: true };
-    fs.writeFileSync(path.join(model.directory, `evaluation_2026/runtime_verification_${day}.json`), JSON.stringify(receipt, null, 2));
+    fs.writeFileSync(path.join(model.directory, `runtime_verification_${day}.json`), JSON.stringify(receipt, null, 2));
     console.log(JSON.stringify(receipt));
   } finally { ws.terminate(); server.shutdown(); }
 }

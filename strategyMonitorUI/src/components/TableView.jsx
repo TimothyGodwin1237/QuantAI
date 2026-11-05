@@ -18,10 +18,12 @@ import {
   TrendingUp,
   TrendingDown,
   Layers,
-  ExternalLink
+  ExternalLink,
+  Activity
 } from 'lucide-react';
+import OptionPremiumPopover from './OptionPremiumPopover';
 
-export default function TableView({ candles = [], dailySummaries = [], aiModelMeta, onSelectCandle, compact = false }) {
+export default function TableView({ candles = [], dailySummaries = [], aiModelMeta, onSelectCandle, selectedTimestamp, compact = false }) {
   // Granularity Mode Toggle: 'CANDLE' (1-min) or 'DAY' (Daily aggregated)
   const [tableGranularity, setTableGranularity] = useState('CANDLE'); // 'CANDLE' or 'DAY'
 
@@ -31,6 +33,8 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
   const [pageSize, setPageSize] = useState(50);
   const [sortOrder, setSortOrder] = useState('desc'); // asc or desc
   const [showLogicGuide, setShowLogicGuide] = useState(false);
+  const [activeCandleTimestamp, setActiveCandleTimestamp] = useState(null);
+  const [premiumPopoverCandle, setPremiumPopoverCandle] = useState(null);
 
   // Compute local daily aggregated list if dailySummaries from backend is empty
   const computedDays = useMemo(() => {
@@ -275,9 +279,9 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
       </div>
 
       {showLogicGuide && <div className="p-4 text-xs bg-slate-950 text-slate-300">
-        <p>Computed by the shared closed-candle pipeline ? {aiModelMeta?.modelRunId || candles.at(-1)?.model_name || 'Waiting for model'}</p>
-        <p>MOVE ? {aiModelMeta?.policy?.move_threshold ?? '?'} ? CALL ? {aiModelMeta?.policy?.call_threshold?.toFixed(3) ?? '?'} ? PUT ? {aiModelMeta?.policy?.put_threshold?.toFixed(3) ?? '?'}</p>
-        <p>Direction margin ? {aiModelMeta?.policy?.minimum_direction_margin ?? '?'} ? Cooldown {aiModelMeta?.policy?.cooldown_bars ?? '?'} bars. Unavailable features produce NO_TRADE.</p>
+        <p>Computed by the shared closed-candle pipeline — {aiModelMeta?.modelRunId || candles.at(-1)?.model_name || 'Waiting for model'}</p>
+        <p>MOVE → {aiModelMeta?.policy?.move_threshold ?? '?'} → CALL → {aiModelMeta?.policy?.call_threshold?.toFixed(3) ?? '?'} → PUT → {aiModelMeta?.policy?.put_threshold?.toFixed(3) ?? '?'}</p>
+        <p>Direction margin → {aiModelMeta?.policy?.minimum_direction_margin ?? '?'} → Cooldown {aiModelMeta?.policy?.cooldown_bars ?? '?'} bars. Unavailable features produce NO_TRADE.</p>
       </div>}
 
       {/* Table Filters & Search Toolbar */}
@@ -558,7 +562,7 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
                 <th className="py-3 px-3 font-mono text-right">Volume</th>
                 <th className="py-3 px-4 text-center">AI Signal</th>
                 <th className="py-3 px-4">Signal Origin</th>
-                <th className="py-3 px-4">Decision Reasoning & Scores</th>
+                <th className="py-3 px-4">Decision Reasoning &amp; Scores</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-mono-nums">
@@ -573,6 +577,7 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
                   const isCall = c.ai_signal === 'CALL';
                   const isPut = c.ai_signal === 'PUT';
                   const isBullishCandle = c.close >= c.open;
+                  const isSelected = (selectedTimestamp && selectedTimestamp === c.timestamp) || (activeCandleTimestamp === c.timestamp);
 
                   return (
                     <tr
@@ -580,20 +585,40 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
                       tabIndex={0}
                       aria-label={`Show candle ${c.timestamp} on chart`}
                       title="Open this candle on the chart"
-                      onClick={() => onSelectCandle?.(c)}
-                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectCandle?.(c); } }}
+                      onClick={() => { onSelectCandle?.(c); setActiveCandleTimestamp(c.timestamp); }}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectCandle?.(c); setActiveCandleTimestamp(c.timestamp); } }}
                       style={{ cursor: 'pointer' }}
-                      className={`transition-colors hover:bg-slate-800/40 ${
-                        isCall
-                          ? 'bg-emerald-950/30 border-l-2 border-emerald-500'
+                      className={`transition-all ${
+                        isSelected
+                          ? 'bg-cyan-950/60 border-l-[3px] border-cyan-400 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.3)] ring-1 ring-cyan-400/20'
+                          : isCall
+                          ? 'bg-emerald-950/30 border-l-2 border-emerald-500 hover:bg-emerald-950/50'
                           : isPut
-                          ? 'bg-rose-950/30 border-l-2 border-rose-500'
-                          : ''
+                          ? 'bg-rose-950/30 border-l-2 border-rose-500 hover:bg-rose-950/50'
+                          : 'hover:bg-slate-800/40'
                       }`}
                     >
-                      {/* Timestamp */}
+                      {/* Timestamp & View Premiums Button */}
                       <td className="py-2.5 px-4 text-slate-300 font-mono text-[11px] whitespace-nowrap">
-                        {formatTimestamp(c.timestamp)}
+                        <div className="flex items-center gap-2">
+                          {isSelected && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPremiumPopoverCandle(c);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-wide uppercase bg-gradient-to-r from-cyan-400 to-teal-400 hover:from-cyan-300 hover:to-teal-300 text-slate-950 shadow-md shadow-cyan-500/30 transition-all hover:scale-105 active:scale-95 cursor-pointer font-sans shrink-0 ring-1 ring-cyan-200"
+                              title="Open Option Premium Analysis Popover"
+                            >
+                              <Activity className="w-3 h-3" />
+                              <span>View Premiums</span>
+                            </button>
+                          )}
+                          <span className={isSelected ? 'text-cyan-300 font-semibold' : ''}>
+                            {formatTimestamp(c.timestamp)}
+                          </span>
+                        </div>
                       </td>
 
                       {/* Open */}
@@ -647,7 +672,7 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
                       <td className="py-2.5 px-4 text-xs text-cyan-300">Computed inference</td>
                       <td className="py-2.5 px-4 text-xs text-slate-400">
                         <div>{c.reason?.replaceAll('_', ' ')}</div>
-                        <div>Move: {c.move_score?.toFixed(3) ?? '?'} ? Call: {c.call_score?.toFixed(3) ?? '?'} ? Put: {c.put_score?.toFixed(3) ?? '?'}</div>
+                        <div>Move: {c.move_score?.toFixed(3) ?? '?'} · Call: {c.call_score?.toFixed(3) ?? '?'} · Put: {c.put_score?.toFixed(3) ?? '?'}</div>
                       </td>
                     </tr>
                   );
@@ -718,6 +743,14 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
             Click <span className="text-emerald-400 font-bold">&quot;View 1m&quot;</span> on any day to inspect its 1-minute candle breakdown.
           </div>
         </div>
+      )}
+
+      {/* Option Premium Analysis Popover */}
+      {premiumPopoverCandle && (
+        <OptionPremiumPopover
+          candle={premiumPopoverCandle}
+          onClose={() => setPremiumPopoverCandle(null)}
+        />
       )}
 
     </div>

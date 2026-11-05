@@ -1,0 +1,74 @@
+{
+  "variant": "surface_lag3",
+  "direction_features": [
+    "relative_velocity_3m",
+    "relative_velocity_15m",
+    "relative_velocity_60m",
+    "relative_acceleration_3_vs_15",
+    "relative_body_atr",
+    "relative_wick_pressure",
+    "relative_close_location",
+    "relative_vwap_atr",
+    "relative_trend_15m",
+    "relative_ema_slope_15m",
+    "relative_vwap_slope_15m",
+    "relative_body_dominance_5m",
+    "relative_breakout_freshness",
+    "opening_ahead_clearance_atr",
+    "opening_range_location",
+    "previous_day_ahead_clearance_atr",
+    "previous_day_behind_distance_atr",
+    "relative_surface_atm_iv_spread",
+    "relative_surface_otm_iv_skew"
+  ],
+  "fitted": {
+    "rows": 8897,
+    "class_counts": [
+      4681,
+      4216
+    ],
+    "class_weights": [
+      0.9503311258278145,
+      1.0551470588235294
+    ],
+    "parameters": {
+      "objective": "binary:logistic",
+      "tree_method": "hist",
+      "n_jobs": 1,
+      "random_state": 42,
+      "max_depth": 3,
+      "n_estimators": 180,
+      "learning_rate": 0.04,
+      "min_child_weight": 100,
+      "subsample": 0.65,
+      "colsample_bytree": 0.5,
+      "reg_lambda": 60,
+      "reg_alpha": 5
+    }
+  },
+  "calibration": {
+    "method": "balanced_logit_offset",
+    "rows": 2862,
+    "mapping_fit_rows": 1922,
+    "audit_rows": 940,
+    "audit_start": "2022-04-01T00:00:00+05:30",
+    "purge_minutes": 30,
+    "first_timestamp": "2022-01-03T04:00:00+00:00",
+    "last_timestamp": "2022-06-30T09:24:00+00:00",
+    "slope": 1.0,
+    "intercept": 0.002652720235649504,
+    "mapping_intercept": 0.002652720235649504,
+    "raw_brier": 0.2482696164629434,
+    "mapped_brier": 0.24827348482693065,
+    "raw_log_loss": 0.6896695543424354,
+    "mapped_log_loss": 0.689677180816082
+  },
+  "parent_fit_sha256": "f588bf0c33490478ddf9e420b7a2d01921a57b277a2a6e5860304af46f23ba77",
+  "protocol_sha256": "e589aecb10ea979bcd6bbded280bcb7aae208eb7aa67d660c09e571ab17f54ed",
+  "fit_start": "2020-08-03T04:16:00+00:00",
+  "fit_end": "2021-12-31T09:27:00+00:00",
+  "hashes": {
+    "stage2.json": "a1000a2ca41a56c04c7af7257c18f7561b06f60399c51cb5b02c57d206f015ec",
+    "positions.npz": "e305569f1a8c1695d8e968249f4381a5a223b652a1a56e929824e46a76f6ec7d"
+  }
+}

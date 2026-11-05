@@ -1,0 +1,13 @@
+{
+  "verification_passed": true,
+  "checks": {
+    "independent_policy": true,
+    "independent_cooldown": true,
+    "independent_signal_metrics": true,
+    "pre2026_evaluation": true,
+    "unchanged_labels": true,
+    "unchanged_acceptance": true,
+    "same_evaluation_labels_and_timestamps": true
+  },
+  "scope": "Research policy/metrics checks; full artifact audit still required"
+}

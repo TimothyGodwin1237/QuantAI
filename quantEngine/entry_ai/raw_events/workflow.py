@@ -14,6 +14,7 @@ from .core import representation, train_or_load, scores
 from .models import policy_candidates, selection_rank
 from .metrics import signal_metrics, binary_report
 from .reporting import evaluate
+from .preprocessing import resolve_version
 
 def source_hashes():
     return {str(p.relative_to(ROOT)): digest(p) for p in sorted((ROOT/'entry_ai').rglob('*.py'))}
@@ -96,13 +97,14 @@ def publish(directory, receipt):
     if not receipt['verification_passed'] or not all(receipt['checks'].values()):
         raise ValueError('Independent verification required')
     fit=read(directory/'fit.json');result=read(directory/'results.json')['selection']
+    preprocessing_version=resolve_version(read(directory/'inputs/dataset.json'))
     gates={profile:result[profile+'_acceptance'] for profile in ('active_moves','setup_sniper')}
     quality=all(all(g.values()) for g in gates.values())
     metadata=dict(architecture='raw_event_v2',run_id=directory.name,model_files={'stage1':'stage1.json','stage2':'stage2.json'},
         move_features=fit['move_features'],direction_features=fit['direction_features'],direction_target=fit['direction_target'],
         calibration=fit['calibration'],periods=PROTOCOL['periods'],supported_replay={'from_date':'2020-01-01','to_date':'2026-12-31'},
         replay_scope='Available historical database dates; 2020–2025 development replay, 2026 historical out-of-sample.',
-        storage_version='compact_model_inputs_v1')
+        storage_version='compact_model_inputs_v1',preprocessing_version=preprocessing_version)
     atomic_json(directory/'metadata.json',metadata)
     manifest=dict(**metadata,configuration=PROTOCOL,symbol='NIFTY',offline_only=True,
         verification_passed=True,deployment_eligible=False,test_evaluated=False,

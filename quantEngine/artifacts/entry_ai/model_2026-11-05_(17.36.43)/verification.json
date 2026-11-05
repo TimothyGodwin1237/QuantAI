@@ -1,0 +1,59 @@
+{
+  "verification_passed": true,
+  "checked_at_utc": "2026-11-05T12:21:45.720926+00:00",
+  "test_evaluated": false,
+  "deployment_eligible": false,
+  "checks": {
+    "source_and_artifact_integrity": true,
+    "dependency_versions": true,
+    "bounded_database_inputs": true,
+    "versioned_pre_feature_source_eligibility": true,
+    "pre2026_boundaries_and_purging": true,
+    "unchanged_primary_label": true,
+    "independent_auxiliary_labels": true,
+    "independent_option_context_and_cusum": true,
+    "raw_event_population_without_premodel_spacing": true,
+    "balanced_continuation_targets_and_parameters": true,
+    "q1_calibration_q2_audit_without_refit": true,
+    "prior_only_eight_policy_selection": true,
+    "saved_model_score_and_timing_replay": true,
+    "final_cooldown_and_unique_actionable_events": true,
+    "directional_metrics_and_frequency": true,
+    "unique_opportunity_matching_and_gate_attribution": true,
+    "unchanged_acceptance": true
+  },
+  "validation_acceptance": {
+    "active_moves": {
+      "stage1_balanced_accuracy_above_chance": true,
+      "resolved_directional_precision_at_least_80_percent": false,
+      "strict_precision_at_least_55_percent": false,
+      "at_least_100_resolved_signals": true,
+      "average_2_to_3_signals_per_session": false,
+      "both_directions_represented": true
+    },
+    "setup_sniper": {
+      "stage1_balanced_accuracy_above_chance": true,
+      "strict_precision_at_least_55_percent": false,
+      "resolved_directional_precision_at_least_80_percent": false,
+      "at_least_30_resolved_signals": true,
+      "at_least_10_call_signals": true,
+      "at_least_10_put_signals": true
+    }
+  },
+  "artifact_sha256": {
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\freeze.json": "842d123f2af3596643b2040c459549cab44be260600266f78c98d3a1932b25d6",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\protocol.json": "57dc82c5580c42e0f397f4c6542593d41aa8735ac3946ce8bf557762e6a7f165",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\inputs.json": "fd510618f40f543d999fe6fef120f574ae2ea72cbcbfde864c2d902b8c86fef7",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\inputs\\dataset.json": "a10dc4e4937e0b313e0772a3d0bcda85919936474677cd615b89bc127e939574",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\options_context.json": "85820235f8f6e0d4ff1ac4d41872a16fffabc304d546c5f6bd631371da107a23",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\stage1.json": "d0a7c5a016b99225a7db4a724cc22e5d6878c28c217d817ec1931cb76ef07e84",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\stage2.json": "844786db9a965afe59c720c17dae4870194a23177b9e26235f7e081c2915a43c",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\fit.json": "29981e337a5f83c227a19f9ce0e4c46cedb6f95997d8a964c3fc9dbd7694c4a8",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\training_positions.npz": "c4901341be5f69d60e441088bab67aac5655162462a3f142186d652a9132e34a",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\frozen_selection.json": "90b9c72b7ce1fadad724353b10256167c7bfa9c6ffe61529231a96398095248e",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\selection_predictions.csv": "cdc156c937210e6f92f958bc8e24ef62c79733a72007cf348bb36706274c6194",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\results.json": "06fb5bea98bacdfa8db4327f2a3197c517f4d3540856510e59bcff8eafa6faf8",
+    "artifacts\\entry_ai\\model_2026-11-05_(17.36.43)\\inputs\\market.joblib": "c11408fe0194f048a85184a5be46f236c6cf2b554703a953d4e9f880d0287d8b"
+  },
+  "scope": "Independent development integrity audit; quality gates are separate. No 2026 loaded."
+}

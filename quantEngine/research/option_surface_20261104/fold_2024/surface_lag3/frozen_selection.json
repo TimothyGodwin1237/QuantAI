@@ -1,0 +1,1192 @@
+{
+  "policy": {
+    "move_threshold": 0.5,
+    "call_threshold": 0.55,
+    "put_threshold": 0.55,
+    "minimum_direction_margin": 0.1,
+    "cooldown_bars": 24,
+    "reversal_cooldown_bars": 24,
+    "confirmation_bars": 1,
+    "direction_source": "price_action",
+    "minimum_price_strength": 0.75,
+    "maximum_price_strength": null,
+    "require_trend_alignment": false,
+    "require_structural_alignment": false,
+    "block_chop_windows": false,
+    "require_setup_event": false,
+    "max_extension_from_vwap_atr": null,
+    "max_consecutive_bars": null
+  },
+  "selected_index": 0,
+  "candidates": [
+    {
+      "policy": {
+        "move_threshold": 0.5,
+        "call_threshold": 0.55,
+        "put_threshold": 0.55,
+        "minimum_direction_margin": 0.1,
+        "cooldown_bars": 24,
+        "reversal_cooldown_bars": 24,
+        "confirmation_bars": 1,
+        "direction_source": "price_action",
+        "minimum_price_strength": 0.75,
+        "maximum_price_strength": null,
+        "require_trend_alignment": false,
+        "require_structural_alignment": false,
+        "block_chop_windows": false,
+        "require_setup_event": false,
+        "max_extension_from_vwap_atr": null,
+        "max_consecutive_bars": null
+      },
+      "quantile": 0.0,
+      "bullish_quantile_rows": 1691,
+      "bearish_quantile_rows": 1630,
+      "metrics": {
+        "rows": 42681,
+        "accuracy": 0.06878939106393946,
+        "macro_f1": 0.044741587344747036,
+        "macro_precision": 0.39600890250708914,
+        "macro_recall": 0.3343106849453045,
+        "signal_count": 150,
+        "signal_rate": 0.0035144443663456806,
+        "signal_counts": {
+          "CALL": 61,
+          "PUT": 89
+        },
+        "strict_directional_precision": 0.5733333333333334,
+        "resolved_directional_precision": 0.589041095890411,
+        "resolved_signal_count": 146,
+        "opposite_direction_error_rate": 0.4,
+        "trading_session_count": 123,
+        "annualized_signal_count": 307.3170731707317,
+        "no_trade_label_signal_count": 4,
+        "no_trade_baseline": 0.06686816147700382,
+        "confusion_matrix": [
+          [
+            30,
+            32,
+            20071
+          ],
+          [
+            28,
+            56,
+            19610
+          ],
+          [
+            3,
+            1,
+            2850
+          ]
+        ],
+        "label_distribution": {
+          "CALL": 0.47170872285091725,
+          "PUT": 0.4614231156720789,
+          "NO_TRADE": 0.06686816147700382
+        },
+        "per_class": {
+          "CALL": {
+            "precision": 0.4918032786885246,
+            "recall": 0.0014900908955446282,
+            "f1": 0.0029711795582846386,
+            "support": 20133,
+            "predicted_count": 61
+          },
+          "PUT": {
+            "precision": 0.6292134831460674,
+            "recall": 0.002843505636234386,
+            "f1": 0.005661426477278471,
+            "support": 19694,
+            "predicted_count": 89
+          },
+          "NO_TRADE": {
+            "precision": 0.0670099456866756,
+            "recall": 0.9985984583041345,
+            "f1": 0.12559215599867798,
+            "support": 2854,
+            "predicted_count": 42531
+          }
+        },
+        "per_side": {
+          "CALL": {
+            "signal_count": 61,
+            "correct_count": 30,
+            "opposite_count": 28,
+            "no_trade_count": 3,
+            "resolved_count": 58,
+            "strict_precision": 0.4918032786885246,
+            "resolved_precision": 0.5172413793103449,
+            "strict_precision_wilson_95": [
+              0.37060395323711026,
+              0.6139738150890883
+            ],
+            "resolved_precision_wilson_95": [
+              0.3916226178340948,
+              0.6407181457594501
+            ]
+          },
+          "PUT": {
+            "signal_count": 89,
+            "correct_count": 56,
+            "opposite_count": 32,
+            "no_trade_count": 1,
+            "resolved_count": 88,
+            "strict_precision": 0.6292134831460674,
+            "resolved_precision": 0.6363636363636364,
+            "strict_precision_wilson_95": [
+              0.5254704677308789,
+              0.722263683500202
+            ],
+            "resolved_precision_wilson_95": [
+              0.5321128870350564,
+              0.7292070038745184
+            ]
+          }
+        },
+        "correct_signal_count": 86,
+        "opposite_signal_count": 60,
+        "abstention_rate": 0.9964855556336544,
+        "strict_precision_defined": true,
+        "strict_precision_wilson_95": [
+          0.4933252687249979,
+          0.649679095434351
+        ],
+        "resolved_precision_wilson_95": [
+          0.5079474551593639,
+          0.6655692751543243
+        ],
+        "confidence_interval_scope": "Descriptive binomial Wilson; not selection- or dependence-adjusted"
+      },
+      "rank": [
+        false,
+        false,
+        true,
+        0.4933252687249979,
+        0.5733333333333334,
+        -1.2804878048780488
+      ]
+    },
+    {
+      "policy": {
+        "move_threshold": 0.5,
+        "call_threshold": 0.55,
+        "put_threshold": 0.55,
+        "minimum_direction_margin": 0.1,
+        "cooldown_bars": 24,
+        "reversal_cooldown_bars": 24,
+        "confirmation_bars": 1,
+        "direction_source": "price_action",
+        "minimum_price_strength": 0.75,
+        "maximum_price_strength": null,
+        "require_trend_alignment": false,
+        "require_structural_alignment": false,
+        "block_chop_windows": false,
+        "require_setup_event": false,
+        "max_extension_from_vwap_atr": null,
+        "max_consecutive_bars": null
+      },
+      "quantile": 0.5,
+      "bullish_quantile_rows": 1691,
+      "bearish_quantile_rows": 1630,
+      "metrics": {
+        "rows": 42681,
+        "accuracy": 0.06878939106393946,
+        "macro_f1": 0.044741587344747036,
+        "macro_precision": 0.39600890250708914,
+        "macro_recall": 0.3343106849453045,
+        "signal_count": 150,
+        "signal_rate": 0.0035144443663456806,
+        "signal_counts": {
+          "CALL": 61,
+          "PUT": 89
+        },
+        "strict_directional_precision": 0.5733333333333334,
+        "resolved_directional_precision": 0.589041095890411,
+        "resolved_signal_count": 146,
+        "opposite_direction_error_rate": 0.4,
+        "trading_session_count": 123,
+        "annualized_signal_count": 307.3170731707317,
+        "no_trade_label_signal_count": 4,
+        "no_trade_baseline": 0.06686816147700382,
+        "confusion_matrix": [
+          [
+            30,
+            32,
+            20071
+          ],
+          [
+            28,
+            56,
+            19610
+          ],
+          [
+            3,
+            1,
+            2850
+          ]
+        ],
+        "label_distribution": {
+          "CALL": 0.47170872285091725,
+          "PUT": 0.4614231156720789,
+          "NO_TRADE": 0.06686816147700382
+        },
+        "per_class": {
+          "CALL": {
+            "precision": 0.4918032786885246,
+            "recall": 0.0014900908955446282,
+            "f1": 0.0029711795582846386,
+            "support": 20133,
+            "predicted_count": 61
+          },
+          "PUT": {
+            "precision": 0.6292134831460674,
+            "recall": 0.002843505636234386,
+            "f1": 0.005661426477278471,
+            "support": 19694,
+            "predicted_count": 89
+          },
+          "NO_TRADE": {
+            "precision": 0.0670099456866756,
+            "recall": 0.9985984583041345,
+            "f1": 0.12559215599867798,
+            "support": 2854,
+            "predicted_count": 42531
+          }
+        },
+        "per_side": {
+          "CALL": {
+            "signal_count": 61,
+            "correct_count": 30,
+            "opposite_count": 28,
+            "no_trade_count": 3,
+            "resolved_count": 58,
+            "strict_precision": 0.4918032786885246,
+            "resolved_precision": 0.5172413793103449,
+            "strict_precision_wilson_95": [
+              0.37060395323711026,
+              0.6139738150890883
+            ],
+            "resolved_precision_wilson_95": [
+              0.3916226178340948,
+              0.6407181457594501
+            ]
+          },
+          "PUT": {
+            "signal_count": 89,
+            "correct_count": 56,
+            "opposite_count": 32,
+            "no_trade_count": 1,
+            "resolved_count": 88,
+            "strict_precision": 0.6292134831460674,
+            "resolved_precision": 0.6363636363636364,
+            "strict_precision_wilson_95": [
+              0.5254704677308789,
+              0.722263683500202
+            ],
+            "resolved_precision_wilson_95": [
+              0.5321128870350564,
+              0.7292070038745184
+            ]
+          }
+        },
+        "correct_signal_count": 86,
+        "opposite_signal_count": 60,
+        "abstention_rate": 0.9964855556336544,
+        "strict_precision_defined": true,
+        "strict_precision_wilson_95": [
+          0.4933252687249979,
+          0.649679095434351
+        ],
+        "resolved_precision_wilson_95": [
+          0.5079474551593639,
+          0.6655692751543243
+        ],
+        "confidence_interval_scope": "Descriptive binomial Wilson; not selection- or dependence-adjusted"
+      },
+      "rank": [
+        false,
+        false,
+        true,
+        0.4933252687249979,
+        0.5733333333333334,
+        -1.2804878048780488
+      ]
+    },
+    {
+      "policy": {
+        "move_threshold": 0.5,
+        "call_threshold": 0.55,
+        "put_threshold": 0.55,
+        "minimum_direction_margin": 0.1,
+        "cooldown_bars": 24,
+        "reversal_cooldown_bars": 24,
+        "confirmation_bars": 1,
+        "direction_source": "price_action",
+        "minimum_price_strength": 0.75,
+        "maximum_price_strength": null,
+        "require_trend_alignment": false,
+        "require_structural_alignment": false,
+        "block_chop_windows": false,
+        "require_setup_event": false,
+        "max_extension_from_vwap_atr": null,
+        "max_consecutive_bars": null
+      },
+      "quantile": 0.75,
+      "bullish_quantile_rows": 1691,
+      "bearish_quantile_rows": 1630,
+      "metrics": {
+        "rows": 42681,
+        "accuracy": 0.06878939106393946,
+        "macro_f1": 0.044741587344747036,
+        "macro_precision": 0.39600890250708914,
+        "macro_recall": 0.3343106849453045,
+        "signal_count": 150,
+        "signal_rate": 0.0035144443663456806,
+        "signal_counts": {
+          "CALL": 61,
+          "PUT": 89
+        },
+        "strict_directional_precision": 0.5733333333333334,
+        "resolved_directional_precision": 0.589041095890411,
+        "resolved_signal_count": 146,
+        "opposite_direction_error_rate": 0.4,
+        "trading_session_count": 123,
+        "annualized_signal_count": 307.3170731707317,
+        "no_trade_label_signal_count": 4,
+        "no_trade_baseline": 0.06686816147700382,
+        "confusion_matrix": [
+          [
+            30,
+            32,
+            20071
+          ],
+          [
+            28,
+            56,
+            19610
+          ],
+          [
+            3,
+            1,
+            2850
+          ]
+        ],
+        "label_distribution": {
+          "CALL": 0.47170872285091725,
+          "PUT": 0.4614231156720789,
+          "NO_TRADE": 0.06686816147700382
+        },
+        "per_class": {
+          "CALL": {
+            "precision": 0.4918032786885246,
+            "recall": 0.0014900908955446282,
+            "f1": 0.0029711795582846386,
+            "support": 20133,
+            "predicted_count": 61
+          },
+          "PUT": {
+            "precision": 0.6292134831460674,
+            "recall": 0.002843505636234386,
+            "f1": 0.005661426477278471,
+            "support": 19694,
+            "predicted_count": 89
+          },
+          "NO_TRADE": {
+            "precision": 0.0670099456866756,
+            "recall": 0.9985984583041345,
+            "f1": 0.12559215599867798,
+            "support": 2854,
+            "predicted_count": 42531
+          }
+        },
+        "per_side": {
+          "CALL": {
+            "signal_count": 61,
+            "correct_count": 30,
+            "opposite_count": 28,
+            "no_trade_count": 3,
+            "resolved_count": 58,
+            "strict_precision": 0.4918032786885246,
+            "resolved_precision": 0.5172413793103449,
+            "strict_precision_wilson_95": [
+              0.37060395323711026,
+              0.6139738150890883
+            ],
+            "resolved_precision_wilson_95": [
+              0.3916226178340948,
+              0.6407181457594501
+            ]
+          },
+          "PUT": {
+            "signal_count": 89,
+            "correct_count": 56,
+            "opposite_count": 32,
+            "no_trade_count": 1,
+            "resolved_count": 88,
+            "strict_precision": 0.6292134831460674,
+            "resolved_precision": 0.6363636363636364,
+            "strict_precision_wilson_95": [
+              0.5254704677308789,
+              0.722263683500202
+            ],
+            "resolved_precision_wilson_95": [
+              0.5321128870350564,
+              0.7292070038745184
+            ]
+          }
+        },
+        "correct_signal_count": 86,
+        "opposite_signal_count": 60,
+        "abstention_rate": 0.9964855556336544,
+        "strict_precision_defined": true,
+        "strict_precision_wilson_95": [
+          0.4933252687249979,
+          0.649679095434351
+        ],
+        "resolved_precision_wilson_95": [
+          0.5079474551593639,
+          0.6655692751543243
+        ],
+        "confidence_interval_scope": "Descriptive binomial Wilson; not selection- or dependence-adjusted"
+      },
+      "rank": [
+        false,
+        false,
+        true,
+        0.4933252687249979,
+        0.5733333333333334,
+        -1.2804878048780488
+      ]
+    },
+    {
+      "policy": {
+        "move_threshold": 0.5,
+        "call_threshold": 0.55,
+        "put_threshold": 0.550122777885736,
+        "minimum_direction_margin": 0.1,
+        "cooldown_bars": 24,
+        "reversal_cooldown_bars": 24,
+        "confirmation_bars": 1,
+        "direction_source": "price_action",
+        "minimum_price_strength": 0.75,
+        "maximum_price_strength": null,
+        "require_trend_alignment": false,
+        "require_structural_alignment": false,
+        "block_chop_windows": false,
+        "require_setup_event": false,
+        "max_extension_from_vwap_atr": null,
+        "max_consecutive_bars": null
+      },
+      "quantile": 0.9,
+      "bullish_quantile_rows": 1691,
+      "bearish_quantile_rows": 1630,
+      "metrics": {
+        "rows": 42681,
+        "accuracy": 0.06876596143483049,
+        "macro_f1": 0.044707059670914845,
+        "macro_precision": 0.39460388295228954,
+        "macro_recall": 0.3342937593165174,
+        "signal_count": 149,
+        "signal_rate": 0.0034910147372367094,
+        "signal_counts": {
+          "CALL": 61,
+          "PUT": 88
+        },
+        "strict_directional_precision": 0.5704697986577181,
+        "resolved_directional_precision": 0.5862068965517241,
+        "resolved_signal_count": 145,
+        "opposite_direction_error_rate": 0.40268456375838924,
+        "trading_session_count": 123,
+        "annualized_signal_count": 305.2682926829268,
+        "no_trade_label_signal_count": 4,
+        "no_trade_baseline": 0.06686816147700382,
+        "confusion_matrix": [
+          [
+            30,
+            32,
+            20071
+          ],
+          [
+            28,
+            55,
+            19611
+          ],
+          [
+            3,
+            1,
+            2850
+          ]
+        ],
+        "label_distribution": {
+          "CALL": 0.47170872285091725,
+          "PUT": 0.4614231156720789,
+          "NO_TRADE": 0.06686816147700382
+        },
+        "per_class": {
+          "CALL": {
+            "precision": 0.4918032786885246,
+            "recall": 0.0014900908955446282,
+            "f1": 0.0029711795582846386,
+            "support": 20133,
+            "predicted_count": 61
+          },
+          "PUT": {
+            "precision": 0.625,
+            "recall": 0.0027927287498730577,
+            "f1": 0.005560610656152058,
+            "support": 19694,
+            "predicted_count": 88
+          },
+          "NO_TRADE": {
+            "precision": 0.06700837016834384,
+            "recall": 0.9985984583041345,
+            "f1": 0.12558938879830783,
+            "support": 2854,
+            "predicted_count": 42532
+          }
+        },
+        "per_side": {
+          "CALL": {
+            "signal_count": 61,
+            "correct_count": 30,
+            "opposite_count": 28,
+            "no_trade_count": 3,
+            "resolved_count": 58,
+            "strict_precision": 0.4918032786885246,
+            "resolved_precision": 0.5172413793103449,
+            "strict_precision_wilson_95": [
+              0.37060395323711026,
+              0.6139738150890883
+            ],
+            "resolved_precision_wilson_95": [
+              0.3916226178340948,
+              0.6407181457594501
+            ]
+          },
+          "PUT": {
+            "signal_count": 88,
+            "correct_count": 55,
+            "opposite_count": 32,
+            "no_trade_count": 1,
+            "resolved_count": 87,
+            "strict_precision": 0.625,
+            "resolved_precision": 0.632183908045977,
+            "strict_precision_wilson_95": [
+              0.5206224626520304,
+              0.7189207706817466
+            ],
+            "resolved_precision_wilson_95": [
+              0.5272752508445968,
+              0.7259131093885667
+            ]
+          }
+        },
+        "correct_signal_count": 85,
+        "opposite_signal_count": 60,
+        "abstention_rate": 0.9965089852627633,
+        "strict_precision_defined": true,
+        "strict_precision_wilson_95": [
+          0.4902019618115087,
+          0.6471953135222482
+        ],
+        "resolved_precision_wilson_95": [
+          0.5048276152506097,
+          0.6631363391346863
+        ],
+        "confidence_interval_scope": "Descriptive binomial Wilson; not selection- or dependence-adjusted"
+      },
+      "rank": [
+        false,
+        false,
+        true,
+        0.4902019618115087,
+        0.5704697986577181,
+        -1.2886178861788617
+      ]
+    },
+    {
+      "policy": {
+        "move_threshold": 0.6,
+        "call_threshold": 0.55,
+        "put_threshold": 0.55,
+        "minimum_direction_margin": 0.1,
+        "cooldown_bars": 24,
+        "reversal_cooldown_bars": 24,
+        "confirmation_bars": 1,
+        "direction_source": "price_action",
+        "minimum_price_strength": 0.75,
+        "maximum_price_strength": null,
+        "require_trend_alignment": false,
+        "require_structural_alignment": false,
+        "block_chop_windows": false,
+        "require_setup_event": false,
+        "max_extension_from_vwap_atr": null,
+        "max_consecutive_bars": null
+      },
+      "quantile": 0.0,
+      "bullish_quantile_rows": 1691,
+      "bearish_quantile_rows": 1630,
+      "metrics": {
+        "rows": 42681,
+        "accuracy": 0.06832079848176004,
+        "macro_f1": 0.04402952231489432,
+        "macro_precision": 0.3695509582324977,
+        "macro_recall": 0.3340757325149079,
+        "signal_count": 120,
+        "signal_rate": 0.0028115554930765447,
+        "signal_counts": {
+          "CALL": 48,
+          "PUT": 72
+        },
+        "strict_directional_precision": 0.5416666666666666,
+        "resolved_directional_precision": 0.5555555555555556,
+        "resolved_signal_count": 117,
+        "opposite_direction_error_rate": 0.43333333333333335,
+        "trading_session_count": 123,
+        "annualized_signal_count": 245.85365853658536,
+        "no_trade_label_signal_count": 3,
+        "no_trade_baseline": 0.06686816147700382,
+        "confusion_matrix": [
+          [
+            20,
+            26,
+            20087
+          ],
+          [
+            26,
+            45,
+            19623
+          ],
+          [
+            2,
+            1,
+            2851
+          ]
+        ],
+        "label_distribution": {
+          "CALL": 0.47170872285091725,
+          "PUT": 0.4614231156720789,
+          "NO_TRADE": 0.06686816147700382
+        },
+        "per_class": {
+          "CALL": {
+            "precision": 0.4166666666666667,
+            "recall": 0.0009933939303630856,
+            "f1": 0.0019820623358604633,
+            "support": 20133,
+            "predicted_count": 48
+          },
+          "PUT": {
+            "precision": 0.625,
+            "recall": 0.0022849598862597744,
+            "f1": 0.004553273297581705,
+            "support": 19694,
+            "predicted_count": 72
+          },
+          "NO_TRADE": {
+            "precision": 0.06698620803082635,
+            "recall": 0.9989488437281009,
+            "f1": 0.1255532313112408,
+            "support": 2854,
+            "predicted_count": 42561
+          }
+        },
+        "per_side": {
+          "CALL": {
+            "signal_count": 48,
+            "correct_count": 20,
+            "opposite_count": 26,
+            "no_trade_count": 2,
+            "resolved_count": 46,
+            "strict_precision": 0.4166666666666667,
+            "resolved_precision": 0.43478260869565216,
+            "strict_precision_wilson_95": [
+              0.2884966777841157,
+              0.5571866771602373
+            ],
+            "resolved_precision_wilson_95": [
+              0.3020926277801995,
+              0.5775256630570501
+            ]
+          },
+          "PUT": {
+            "signal_count": 72,
+            "correct_count": 45,
+            "opposite_count": 26,
+            "no_trade_count": 1,
+            "resolved_count": 71,
+            "strict_precision": 0.625,
+            "resolved_precision": 0.6338028169014085,
+            "strict_precision_wilson_95": [
+              0.5095289902692696,
+              0.7278082165816159
+            ],
+            "resolved_precision_wilson_95": [
+              0.5175721979631125,
+              0.7362977866602549
+            ]
+          }
+        },
+        "correct_signal_count": 65,
+        "opposite_signal_count": 52,
+        "abstention_rate": 0.9971884445069235,
+        "strict_precision_defined": true,
+        "strict_precision_wilson_95": [
+          0.4526096906236998,
+          0.6281387121747415
+        ],
+        "resolved_precision_wilson_95": [
+          0.46517619468335025,
+          0.6424027780207905
+        ],
+        "confidence_interval_scope": "Descriptive binomial Wilson; not selection- or dependence-adjusted"
+      },
+      "rank": [
+        false,
+        false,
+        true,
+        0.4526096906236998,
+        0.5416666666666666,
+        -1.524390243902439
+      ]
+    },
+    {
+      "policy": {
+        "move_threshold": 0.6,
+        "call_threshold": 0.55,
+        "put_threshold": 0.55,
+        "minimum_direction_margin": 0.1,
+        "cooldown_bars": 24,
+        "reversal_cooldown_bars": 24,
+        "confirmation_bars": 1,
+        "direction_source": "price_action",
+        "minimum_price_strength": 0.75,
+        "maximum_price_strength": null,
+        "require_trend_alignment": false,
+        "require_structural_alignment": false,
+        "block_chop_windows": false,
+        "require_setup_event": false,
+        "max_extension_from_vwap_atr": null,
+        "max_consecutive_bars": null
+      },
+      "quantile": 0.5,
+      "bullish_quantile_rows": 1691,
+      "bearish_quantile_rows": 1630,
+      "metrics": {
+        "rows": 42681,
+        "accuracy": 0.06832079848176004,
+        "macro_f1": 0.04402952231489432,
+        "macro_precision": 0.3695509582324977,
+        "macro_recall": 0.3340757325149079,
+        "signal_count": 120,
+        "signal_rate": 0.0028115554930765447,
+        "signal_counts": {
+          "CALL": 48,
+          "PUT": 72
+        },
+        "strict_directional_precision": 0.5416666666666666,
+        "resolved_directional_precision": 0.5555555555555556,
+        "resolved_signal_count": 117,
+        "opposite_direction_error_rate": 0.43333333333333335,
+        "trading_session_count": 123,
+        "annualized_signal_count": 245.85365853658536,
+        "no_trade_label_signal_count": 3,
+        "no_trade_baseline": 0.06686816147700382,
+        "confusion_matrix": [
+          [
+            20,
+            26,
+            20087
+          ],
+          [
+            26,
+            45,
+            19623
+          ],
+          [
+            2,
+            1,
+            2851
+          ]
+        ],
+        "label_distribution": {
+          "CALL": 0.47170872285091725,
+          "PUT": 0.4614231156720789,
+          "NO_TRADE": 0.06686816147700382
+        },
+        "per_class": {
+          "CALL": {
+            "precision": 0.4166666666666667,
+            "recall": 0.0009933939303630856,
+            "f1": 0.0019820623358604633,
+            "support": 20133,
+            "predicted_count": 48
+          },
+          "PUT": {
+            "precision": 0.625,
+            "recall": 0.0022849598862597744,
+            "f1": 0.004553273297581705,
+            "support": 19694,
+            "predicted_count": 72
+          },
+          "NO_TRADE": {
+            "precision": 0.06698620803082635,
+            "recall": 0.9989488437281009,
+            "f1": 0.1255532313112408,
+            "support": 2854,
+            "predicted_count": 42561
+          }
+        },
+        "per_side": {
+          "CALL": {
+            "signal_count": 48,
+            "correct_count": 20,
+            "opposite_count": 26,
+            "no_trade_count": 2,
+            "resolved_count": 46,
+            "strict_precision": 0.4166666666666667,
+            "resolved_precision": 0.43478260869565216,
+            "strict_precision_wilson_95": [
+              0.2884966777841157,
+              0.5571866771602373
+            ],
+            "resolved_precision_wilson_95": [
+              0.3020926277801995,
+              0.5775256630570501
+            ]
+          },
+          "PUT": {
+            "signal_count": 72,
+            "correct_count": 45,
+            "opposite_count": 26,
+            "no_trade_count": 1,
+            "resolved_count": 71,
+            "strict_precision": 0.625,
+            "resolved_precision": 0.6338028169014085,
+            "strict_precision_wilson_95": [
+              0.5095289902692696,
+              0.7278082165816159
+            ],
+            "resolved_precision_wilson_95": [
+              0.5175721979631125,
+              0.7362977866602549
+            ]
+          }
+        },
+        "correct_signal_count": 65,
+        "opposite_signal_count": 52,
+        "abstention_rate": 0.9971884445069235,
+        "strict_precision_defined": true,
+        "strict_precision_wilson_95": [
+          0.4526096906236998,
+          0.6281387121747415
+        ],
+        "resolved_precision_wilson_95": [
+          0.46517619468335025,
+          0.6424027780207905
+        ],
+        "confidence_interval_scope": "Descriptive binomial Wilson; not selection- or dependence-adjusted"
+      },
+      "rank": [
+        false,
+        false,
+        true,
+        0.4526096906236998,
+        0.5416666666666666,
+        -1.524390243902439
+      ]
+    },
+    {
+      "policy": {
+        "move_threshold": 0.6,
+        "call_threshold": 0.55,
+        "put_threshold": 0.55,
+        "minimum_direction_margin": 0.1,
+        "cooldown_bars": 24,
+        "reversal_cooldown_bars": 24,
+        "confirmation_bars": 1,
+        "direction_source": "price_action",
+        "minimum_price_strength": 0.75,
+        "maximum_price_strength": null,
+        "require_trend_alignment": false,
+        "require_structural_alignment": false,
+        "block_chop_windows": false,
+        "require_setup_event": false,
+        "max_extension_from_vwap_atr": null,
+        "max_consecutive_bars": null
+      },
+      "quantile": 0.75,
+      "bullish_quantile_rows": 1691,
+      "bearish_quantile_rows": 1630,
+      "metrics": {
+        "rows": 42681,
+        "accuracy": 0.06832079848176004,
+        "macro_f1": 0.04402952231489432,
+        "macro_precision": 0.3695509582324977,
+        "macro_recall": 0.3340757325149079,
+        "signal_count": 120,
+        "signal_rate": 0.0028115554930765447,
+        "signal_counts": {
+          "CALL": 48,
+          "PUT": 72
+        },
+        "strict_directional_precision": 0.5416666666666666,
+        "resolved_directional_precision": 0.5555555555555556,
+        "resolved_signal_count": 117,
+        "opposite_direction_error_rate": 0.43333333333333335,
+        "trading_session_count": 123,
+        "annualized_signal_count": 245.85365853658536,
+        "no_trade_label_signal_count": 3,
+        "no_trade_baseline": 0.06686816147700382,
+        "confusion_matrix": [
+          [
+            20,
+            26,
+            20087
+          ],
+          [
+            26,
+            45,
+            19623
+          ],
+          [
+            2,
+            1,
+            2851
+          ]
+        ],
+        "label_distribution": {
+          "CALL": 0.47170872285091725,
+          "PUT": 0.4614231156720789,
+          "NO_TRADE": 0.06686816147700382
+        },
+        "per_class": {
+          "CALL": {
+            "precision": 0.4166666666666667,
+            "recall": 0.0009933939303630856,
+            "f1": 0.0019820623358604633,
+            "support": 20133,
+            "predicted_count": 48
+          },
+          "PUT": {
+            "precision": 0.625,
+            "recall": 0.0022849598862597744,
+            "f1": 0.004553273297581705,
+            "support": 19694,
+            "predicted_count": 72
+          },
+          "NO_TRADE": {
+            "precision": 0.06698620803082635,
+            "recall": 0.9989488437281009,
+            "f1": 0.1255532313112408,
+            "support": 2854,
+            "predicted_count": 42561
+          }
+        },
+        "per_side": {
+          "CALL": {
+            "signal_count": 48,
+            "correct_count": 20,
+            "opposite_count": 26,
+            "no_trade_count": 2,
+            "resolved_count": 46,
+            "strict_precision": 0.4166666666666667,
+            "resolved_precision": 0.43478260869565216,
+            "strict_precision_wilson_95": [
+              0.2884966777841157,
+              0.5571866771602373
+            ],
+            "resolved_precision_wilson_95": [
+              0.3020926277801995,
+              0.5775256630570501
+            ]
+          },
+          "PUT": {
+            "signal_count": 72,
+            "correct_count": 45,
+            "opposite_count": 26,
+            "no_trade_count": 1,
+            "resolved_count": 71,
+            "strict_precision": 0.625,
+            "resolved_precision": 0.6338028169014085,
+            "strict_precision_wilson_95": [
+              0.5095289902692696,
+              0.7278082165816159
+            ],
+            "resolved_precision_wilson_95": [
+              0.5175721979631125,
+              0.7362977866602549
+            ]
+          }
+        },
+        "correct_signal_count": 65,
+        "opposite_signal_count": 52,
+        "abstention_rate": 0.9971884445069235,
+        "strict_precision_defined": true,
+        "strict_precision_wilson_95": [
+          0.4526096906236998,
+          0.6281387121747415
+        ],
+        "resolved_precision_wilson_95": [
+          0.46517619468335025,
+          0.6424027780207905
+        ],
+        "confidence_interval_scope": "Descriptive binomial Wilson; not selection- or dependence-adjusted"
+      },
+      "rank": [
+        false,
+        false,
+        true,
+        0.4526096906236998,
+        0.5416666666666666,
+        -1.524390243902439
+      ]
+    },
+    {
+      "policy": {
+        "move_threshold": 0.6,
+        "call_threshold": 0.55,
+        "put_threshold": 0.550122777885736,
+        "minimum_direction_margin": 0.1,
+        "cooldown_bars": 24,
+        "reversal_cooldown_bars": 24,
+        "confirmation_bars": 1,
+        "direction_source": "price_action",
+        "minimum_price_strength": 0.75,
+        "maximum_price_strength": null,
+        "require_trend_alignment": false,
+        "require_structural_alignment": false,
+        "block_chop_windows": false,
+        "require_setup_event": false,
+        "max_extension_from_vwap_atr": null,
+        "max_consecutive_bars": null
+      },
+      "quantile": 0.9,
+      "bullish_quantile_rows": 1691,
+      "bearish_quantile_rows": 1630,
+      "metrics": {
+        "rows": 42681,
+        "accuracy": 0.06832079848176004,
+        "macro_f1": 0.04402952231489432,
+        "macro_precision": 0.3695509582324977,
+        "macro_recall": 0.3340757325149079,
+        "signal_count": 120,
+        "signal_rate": 0.0028115554930765447,
+        "signal_counts": {
+          "CALL": 48,
+          "PUT": 72
+        },
+        "strict_directional_precision": 0.5416666666666666,
+        "resolved_directional_precision": 0.5555555555555556,
+        "resolved_signal_count": 117,
+        "opposite_direction_error_rate": 0.43333333333333335,
+        "trading_session_count": 123,
+        "annualized_signal_count": 245.85365853658536,
+        "no_trade_label_signal_count": 3,
+        "no_trade_baseline": 0.06686816147700382,
+        "confusion_matrix": [
+          [
+            20,
+            26,
+            20087
+          ],
+          [
+            26,
+            45,
+            19623
+          ],
+          [
+            2,
+            1,
+            2851
+          ]
+        ],
+        "label_distribution": {
+          "CALL": 0.47170872285091725,
+          "PUT": 0.4614231156720789,
+          "NO_TRADE": 0.06686816147700382
+        },
+        "per_class": {
+          "CALL": {
+            "precision": 0.4166666666666667,
+            "recall": 0.0009933939303630856,
+            "f1": 0.0019820623358604633,
+            "support": 20133,
+            "predicted_count": 48
+          },
+          "PUT": {
+            "precision": 0.625,
+            "recall": 0.0022849598862597744,
+            "f1": 0.004553273297581705,
+            "support": 19694,
+            "predicted_count": 72
+          },
+          "NO_TRADE": {
+            "precision": 0.06698620803082635,
+            "recall": 0.9989488437281009,
+            "f1": 0.1255532313112408,
+            "support": 2854,
+            "predicted_count": 42561
+          }
+        },
+        "per_side": {
+          "CALL": {
+            "signal_count": 48,
+            "correct_count": 20,
+            "opposite_count": 26,
+            "no_trade_count": 2,
+            "resolved_count": 46,
+            "strict_precision": 0.4166666666666667,
+            "resolved_precision": 0.43478260869565216,
+            "strict_precision_wilson_95": [
+              0.2884966777841157,
+              0.5571866771602373
+            ],
+            "resolved_precision_wilson_95": [
+              0.3020926277801995,
+              0.5775256630570501
+            ]
+          },
+          "PUT": {
+            "signal_count": 72,
+            "correct_count": 45,
+            "opposite_count": 26,
+            "no_trade_count": 1,
+            "resolved_count": 71,
+            "strict_precision": 0.625,
+            "resolved_precision": 0.6338028169014085,
+            "strict_precision_wilson_95": [
+              0.5095289902692696,
+              0.7278082165816159
+            ],
+            "resolved_precision_wilson_95": [
+              0.5175721979631125,
+              0.7362977866602549
+            ]
+          }
+        },
+        "correct_signal_count": 65,
+        "opposite_signal_count": 52,
+        "abstention_rate": 0.9971884445069235,
+        "strict_precision_defined": true,
+        "strict_precision_wilson_95": [
+          0.4526096906236998,
+          0.6281387121747415
+        ],
+        "resolved_precision_wilson_95": [
+          0.46517619468335025,
+          0.6424027780207905
+        ],
+        "confidence_interval_scope": "Descriptive binomial Wilson; not selection- or dependence-adjusted"
+      },
+      "rank": [
+        false,
+        false,
+        true,
+        0.4526096906236998,
+        0.5416666666666666,
+        -1.524390243902439
+      ]
+    }
+  ],
+  "selection_stop_exclusive": "2024-01-01T00:00:00+05:30"
+}

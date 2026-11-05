@@ -2,6 +2,30 @@ const fs = require('node:fs');
 const path = require('node:path');
 const engineRoot = path.resolve(__dirname, '../../../quantEngine');
 const FEATURE_PIPELINE_VERSION = 'session_aware_setups_v9';
+function verifyDevelopmentSources(inputs) {
+  const sources = inputs.source_hashes;
+  if (!sources || typeof sources !== 'object' || Array.isArray(sources) || !Object.keys(sources).length)
+    throw new Error('Development model has no frozen source hashes');
+  const inside = (root, target) => {
+    const relative = path.relative(root, target);
+    return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+  };
+  const sourceRoot = path.join(engineRoot, 'entry_ai');
+  const realSourceRoot = fs.realpathSync(sourceRoot);
+  if (!inside(fs.realpathSync(engineRoot), realSourceRoot)) throw new Error('Model source directory escaped quantEngine');
+  for (const [file, expected] of Object.entries(sources)) {
+    const parts = file.split(/[\\/]/);
+    if (path.win32.isAbsolute(file) || path.posix.isAbsolute(file) || parts[0] !== 'entry_ai'
+        || parts.some(part => !part || part === '.' || part === '..') || /[\x00:]/.test(file)
+        || typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected))
+      throw new Error(`Invalid frozen model source: ${file}`);
+    const source = path.resolve(engineRoot, ...parts);
+    if (!inside(sourceRoot, source) || !inside(realSourceRoot, fs.realpathSync(source)))
+      throw new Error(`Frozen model source escaped entry_ai: ${file}`);
+    const actual = require('node:crypto').createHash('sha256').update(fs.readFileSync(source)).digest('hex');
+    if (actual !== expected) throw new Error(`Frozen model source changed: ${file}`);
+  }
+}
 function readDevelopmentModel(directory) {
   const read = name => JSON.parse(fs.readFileSync(path.join(directory, name), 'utf8'));
   const hash = name => require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(directory, name))).digest('hex');
@@ -11,9 +35,12 @@ function readDevelopmentModel(directory) {
       || manifest.verification_sha256 !== hash('verification.json')
       || manifest.freeze_sha256 !== hash('freeze.json') || manifest.metadata_sha256 !== hash('metadata.json'))
     throw new Error('Development model integrity failed');
-  for (const [file, expected] of Object.entries(read('freeze.json').hashes)) {
+  const frozen = read('freeze.json');
+  if (!Object.hasOwn(frozen.hashes, 'inputs.json')) throw new Error('Model inputs are not frozen');
+  for (const [file, expected] of Object.entries(frozen.hashes)) {
     if (path.basename(file) !== file || hash(file) !== expected) throw new Error(`Frozen model artifact changed: ${file}`);
   }
+  verifyDevelopmentSources(read('inputs.json'));
   const selection = read('results.json').selection;
   let evaluation = null;
   if (fs.existsSync(path.join(directory, 'evaluation_2026/verification.json'))) {

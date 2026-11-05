@@ -1,0 +1,68 @@
+{
+  "protocol": {
+    "version": "option_iv_information_v1",
+    "seed": 42,
+    "years": [
+      2023,
+      2024,
+      2025
+    ],
+    "variants": [
+      "matched_core",
+      "surface_lag1",
+      "surface_lag3"
+    ],
+    "cutoff_exclusive": "2026-01-01",
+    "primary_comparison": "surface_lag1 versus matched_core; lag3 is publication-delay sensitivity, not another selectable winner",
+    "population": "Intersection of original native events and both lag1/lag3 complete IV contexts; same training/calibration/selection/evaluation masks for all variants",
+    "changed": "Only Stage2 input columns: append 2 IV level coordinates oriented relative to causal event side",
+    "availability_decision": "Before fitting, rejected 5min unchanged-contract delta: matched native retention only 66-79% in evaluation years versus 99%+ for levels. This decision used no outcomes; see native_retention.json.",
+    "fixed": "Stage1 booster and mapping, primary labels, CUSUM, Stage2 balanced weights and parameters, Q1 calibration/Q2 audit, eight policies, selection rank, cooldown and acceptance",
+    "chronology": "For Y: fit through Y-2, Q1 Y-1 calibration, Q2 audit, H2 policy, frozen evaluation in Y; 30min purge",
+    "promotion": "Require positive Stage2 AUC and strict-precision deltas in every window, positive pooled paired-week strict interval, non-decreased pooled opportunity capture and signal count, and directional coverage at least baseline. Lag3 must retain positive pooled AUC and precision deltas. Unchanged deployment gates still required; no retrospective result proves future readiness.",
+    "stop": "One fixed information group, no outcome-driven feature/threshold/parameter search",
+    "holdout": "No 2026 data; all evaluations retrospective development, not an untouched future holdout"
+  },
+  "sources": {
+    "research\\option_surface_20261104\\run.py": "68b28fe1b56ad2543e60692a7893828d43b552af925f3802277f31e9eac88245",
+    "research\\option_surface_20261104\\context.py": "83f32d8f0583d665a80c1c109362bbe177d25dd51ffa44dee301876da4db5e68",
+    "research\\option_surface_20261104\\availability_audit.py": "f51c9e89dbe198f05eb4977ee46742a08a4c1e7dc62bcb063b86fb60911b8b22",
+    "research\\option_surface_20261104\\retention_audit.py": "b0c2044215c11b3dc2714575714912df73dff15bb9ecd84b73f4ce3a6f6053cc",
+    "research\\directional_recovery_20261029\\run.py": "f69702233c9604a2d5c86780cb8f87fa20eedf4e1e7e662efe2204378e0ad645"
+  },
+  "parent_protocol_sha256": "fb6d1e9f5c556c73a0967bd6253f8f9d9c5ec97ce974fc97bbaf7512f9157baa",
+  "parent_data_sha256": "24d765531eb7b827be09ecab96155a13cb2ade5755d96c3c0170ac1f586898f7",
+  "surface_metadata": {
+    "version": "paired_iv_surface_20261104_v1",
+    "created_utc": "2026-11-04T17:16:20.771443+00:00",
+    "query": "\nWITH pairs AS (\n SELECT timestamp,expiry_date,strike,count(*) AS pair_rows,\n count(*) FILTER(WHERE option_type='CALL') AS call_rows,\n count(*) FILTER(WHERE option_type='PUT') AS put_rows,\n count(*) FILTER(WHERE strike>0 AND strike<'Infinity'::float\n AND open>0 AND open<'Infinity'::float AND close>0 AND close<'Infinity'::float\n AND high>=greatest(open,close) AND high<'Infinity'::float\n AND low<=least(open,close) AND low>0 AND volume>=0 AND open_interest>=0) AS valid_rows,\n min(underlying_close) AS spot_min,max(underlying_close) AS spot_max,\n avg(underlying_close) AS spot,\n max(implied_volatility) FILTER(WHERE option_type='CALL') AS call_iv,\n max(implied_volatility) FILTER(WHERE option_type='PUT') AS put_iv,\n sum(volume) AS volume,sum(open_interest) AS oi\n FROM raw_option_candles WHERE \nunderlying='NIFTY' AND symbol='NIFTY' AND exchange='NSE_FNO'\nAND expiry_flag='WEEK' AND expiry_code=1 AND option_type IN ('CALL','PUT')\nAND timestamp >= TIMESTAMPTZ '2020-01-01 00:00:00+05:30'\nAND timestamp < TIMESTAMPTZ '2026-01-01 00:00:00+05:30'\nAND is_muhurat IS NOT TRUE\n GROUP BY timestamp,expiry_date,strike\n), ranked_pairs AS (\n SELECT *,row_number() OVER(PARTITION BY timestamp,expiry_date ORDER BY abs(strike-spot),strike) AS atm_rank\n FROM pairs\n), snapshots AS (\n SELECT timestamp,expiry_date,sum(pair_rows) AS selected_rows,sum(call_rows) AS call_rows,\n sum(put_rows) AS put_rows,count(*) AS strike_count,\n count(*) FILTER(WHERE pair_rows=2 AND call_rows=1 AND put_rows=1) AS paired_strikes,\n sum(valid_rows) AS valid_rows,min(spot_min) AS spot_min,max(spot_max) AS spot_max,\n sum(volume) AS volume,sum(oi) AS oi,\n string_agg(strike::text,',' ORDER BY strike) AS strike_grid,\n max(strike)-min(strike)=500 AND bool_and(mod(strike,50)=0) AS regular_grid,\n max(strike) FILTER(WHERE atm_rank=1) AS atm_strike,\n max(call_iv) FILTER(WHERE atm_rank=1) AS atm_call_iv,\n max(put_iv) FILTER(WHERE atm_rank=1) AS atm_put_iv,\n count(*) FILTER(WHERE strike>spot AND strike<=spot+150) AS otm_call_count,\n count(*) FILTER(WHERE strike<spot AND strike>=spot-150) AS otm_put_count,\n count(*) FILTER(WHERE strike>spot AND strike<=spot+150 AND call_iv>0 AND call_iv<=300.0) AS otm_call_valid,\n count(*) FILTER(WHERE strike<spot AND strike>=spot-150 AND put_iv>0 AND put_iv<=300.0) AS otm_put_valid,\n avg(call_iv) FILTER(WHERE strike>spot AND strike<=spot+150) AS otm_call_iv,\n avg(put_iv) FILTER(WHERE strike<spot AND strike>=spot-150) AS otm_put_iv\n FROM ranked_pairs GROUP BY timestamp,expiry_date\n), ranked AS (\n SELECT *,row_number() OVER(PARTITION BY timestamp ORDER BY\n (expiry_date>=(timestamp AT TIME ZONE 'Asia/Kolkata')::date) DESC NULLS LAST,\n expiry_date ASC NULLS LAST) AS expiry_rank FROM snapshots\n)\nSELECT * FROM ranked WHERE expiry_rank=1 ORDER BY timestamp\n",
+    "query_sha256": "37bfe339b9f24678c96bd63bcb65350121e2a53c83299af4d57eb3fc43ab515e",
+    "cache_sha256": "10c62bb1afbe03bf4f4827610c03f2d4b44865fea77950f27959173cde023a01",
+    "rows": 503090,
+    "valid_levels": 496247,
+    "valid_snapshots": 393377,
+    "first_timestamp": "2020-08-03 03:45:00+00:00",
+    "last_timestamp": "2025-12-31 09:59:00+00:00",
+    "features": [
+      "surface_atm_iv_spread",
+      "surface_otm_iv_skew",
+      "surface_skew_change_5m"
+    ],
+    "iv_ceiling_percent": 300.0,
+    "source_sha256": "e884361a5a966ec4c952180b23bb3cbb610e74e946047f3ee2fbc1581054027f",
+    "formulas": {
+      "atm": "(call_iv-put_iv)/(call_iv+put_iv) at nearest strike; tie lower strike",
+      "otm": "(mean_3_otm_call_iv-mean_3_otm_put_iv)/(sum of those means)",
+      "change": "otm skew minus exact five minutes earlier only unchanged expiry, ATM strike and all11strikegrid"
+    },
+    "limitation": "Historical publication latency unobserved; reconstructed calendar expiry; IV source methodology not independently verified."
+  },
+  "retention_audit_sha256": "2315697a613919c18bf37adbb8f8e4a2971f872ff8329e5f73539deec62039c3",
+  "versions": {
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "xgboost": "3.4.1",
+    "scikit-learn": "1.9.0",
+    "joblib": "1.5.3"
+  }
+}

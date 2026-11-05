@@ -32,15 +32,17 @@ export default function App() {
     setChartFocus({ timestamp: candle.timestamp, request: Date.now() });
     setActiveView(view => view === 'SPLIT' ? 'SPLIT' : 'CHART');
   };
-  useEffect(() => { fetchHealth().then(h => setDbCount(h.database?.candleCount || 0)).catch(() => {}); }, []);
+  useEffect(() => { fetchHealth().then(h => setDbCount(h.database?.candleCount || 0)).catch(() => { }); }, []);
   const summary = useMemo(() => {
     if (!candles.length) return null;
     const startPrice = candles[0].open, endPrice = candles.at(-1).close;
     const counts = { CALL: 0, PUT: 0, NO_TRADE: 0 };
     let highPrice = -Infinity, lowPrice = Infinity;
     for (const c of candles) { counts[c.ai_signal]++; highPrice = Math.max(highPrice, c.high); lowPrice = Math.min(lowPrice, c.low); }
-    return { totalCandles: candles.length, callCount: counts.CALL, putCount: counts.PUT, noTradeCount: counts.NO_TRADE,
-      startPrice, endPrice, highPrice, lowPrice, priceChange: endPrice - startPrice, priceChangePct: 100 * (endPrice / startPrice - 1) };
+    return {
+      totalCandles: candles.length, callCount: counts.CALL, putCount: counts.PUT, noTradeCount: counts.NO_TRADE,
+      startPrice, endPrice, highPrice, lowPrice, priceChange: endPrice - startPrice, priceChangePct: 100 * (endPrice / startPrice - 1)
+    };
   }, [candles]);
   const exportCsv = () => {
     const keys = ['timestamp', 'open', 'high', 'low', 'close', 'volume', 'ai_signal', 'move_score', 'call_score', 'reason'];
@@ -60,8 +62,8 @@ export default function App() {
         onPlay={() => send({ action: 'play', from_date: fromDate, to_date: toDate, symbol: 'NIFTY', speed, model_id: modelId })}
         onPause={() => send({ action: 'pause' })} onReset={() => send({ action: 'reset' })} />
         : <div className="p-4 mb-4 bg-slate-900 rounded-xl">Live closed-candle stream | {connected ? 'Connected; waiting for broker adapter candles' : 'Disconnected'}</div>}
-      <div className="mb-4 p-4 bg-slate-900 border border-slate-800 rounded-xl flex flex-wrap gap-6" aria-live="polite">
-        <strong>NIFTY {last ? last.close.toFixed(2)  : '--'}</strong>
+      <div className="mb-4 p-4 bg-gradient-to-r from-slate-900/90 via-slate-900/95 to-slate-950/90 border border-slate-800 rounded-xl shadow-lg flex flex-wrap gap-6 items-center" aria-live="polite">
+        <strong>NIFTY {last ? last.close.toFixed(2) : '--'}</strong>
         <span>{last ? marketTimestamp(last.timestamp) : 'Waiting for first candle'}</span>
         <span className={last?.ai_signal === 'CALL' ? 'text-emerald-400' : last?.ai_signal === 'PUT' ? 'text-rose-400' : 'text-slate-400'}>{last?.ai_signal || 'NO_TRADE'}</span>
         <span className="text-slate-400">{last?.reason?.replaceAll('_', ' ')}</span>
@@ -72,7 +74,7 @@ export default function App() {
       <div className={activeView === 'SPLIT' ? 'grid min-[1400px]:grid-cols-[minmax(0,0.45fr)_minmax(0,0.55fr)] gap-5 items-start' : ''}>
         {activeView !== 'TABLE' && <div className="min-w-0"><ErrorBoundary title="Chart error"><ChartView candles={candles} focus={chartFocus} /></ErrorBoundary></div>}
         <div className={activeView === 'CHART' ? 'hidden' : 'min-w-0'}>
-          <ErrorBoundary title="Table error"><TableView candles={candles} aiModelMeta={model} onSelectCandle={showCandle} compact={activeView === 'SPLIT'} /></ErrorBoundary>
+          <ErrorBoundary title="Table error"><TableView candles={candles} aiModelMeta={model} onSelectCandle={showCandle} selectedTimestamp={chartFocus?.timestamp} compact={activeView === 'SPLIT'} /></ErrorBoundary>
         </div>
       </div>
     </main>

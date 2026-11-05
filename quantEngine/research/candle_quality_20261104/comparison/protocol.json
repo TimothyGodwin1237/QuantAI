@@ -1,0 +1,32 @@
+{
+  "protocol": {
+    "version": "pre_feature_input_quality_v1",
+    "seed": 42,
+    "years": [
+      2023,
+      2024,
+      2025
+    ],
+    "changed": "Remove off-minute source rows and exchange-confirmed 2022-04-09 mock session BEFORE feature generation",
+    "fixed": "Architecture, 17 continuation features, model parameters, exact balanced weights, primary label rules, event detection, Q1 calibration/Q2 audit, eight policies, selection rank, cooldown, quality gates",
+    "chronology": "Fit through Y-2; Q1 Y-1 calibration, Q2 audit, H2 policy; frozen Y evaluation, 30min purge",
+    "comparability": "Require identical evaluation timestamps and primary labels versus prior baseline; no relabelled accuracy comparisons",
+    "scope": "Only confirmed input defects; no blanket weekend deletion or price/outcome-dependent row filtering",
+    "holdout": "2026 excluded; retrospective pre2026 development, not independent future confirmation",
+    "promotion": "No quality-gate weakening. Separate input correctness from evidence of improved direction; require consistent quality/capture evidence for model replacement."
+  },
+  "sources": {
+    "research\\candle_quality_20261104\\run_correction.py": "abe139566e2e1f122bd8fd6aa8742b82dedf19831c1a89bea3a9c4c324b1c4bf",
+    "research\\candle_quality_20261104\\preparation.py": "9f9563ad7dec840abd8c35b7cda162f9b07191f722d0a486bb508f9ed2e4b52a",
+    "research\\directional_recovery_20261029\\run.py": "f69702233c9604a2d5c86780cb8f87fa20eedf4e1e7e662efe2204378e0ad645"
+  },
+  "corrected_metadata_sha256": "ef89704c8d65b396f2db4b1c9855cdd1c9e1be8c5b8a39b3125f599a19948a4d",
+  "parent_protocol_sha256": "fb6d1e9f5c556c73a0967bd6253f8f9d9c5ec97ce974fc97bbaf7512f9157baa",
+  "versions": {
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "xgboost": "3.4.1",
+    "scikit-learn": "1.9.0",
+    "joblib": "1.5.3"
+  }
+}

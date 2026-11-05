@@ -22,6 +22,7 @@ from .independent import (subset_check, independent_clock, independent_cusum, in
 from .independent_metrics import independent_mapping, independent_signal_report, independent_direction_report
 from .independent import raw_context
 from .workflow_data import load_dataset,load_market_inputs
+from .preprocessing_audit import verify_feature_sources
 
 def dataset_inputs(directory, *, allow_evaluation=False):
     directory=Path(directory)
@@ -44,6 +45,7 @@ def dataset_inputs(directory, *, allow_evaluation=False):
         raise AssertionError('Training query must exclude evaluation data')
     if (frame[['open','high','low','close']].to_numpy(float)<=0).any() or (frame.volume<0).any():
         raise AssertionError('Invalid prices/volume survived cleaning')
+    verify_feature_sources(raw_candles,frame,sessions,metadata)
     options=independent_options_context(times,snapshots,cutoff=cutoff)
     regular=(minute>=555)&(minute<930)
     available=np.isfinite(frame[MODEL_INPUT_FEATURES].to_numpy(float)).all(axis=1)&options.option_context_available.to_numpy(bool)&(minute>=570)&(minute<=899)
@@ -205,7 +207,7 @@ def verify(directory):
            *[dataset/n for n in read(dataset/'dataset.json')['files']]]
     receipt=dict(verification_passed=True,checked_at_utc=datetime.now(timezone.utc).isoformat(),test_evaluated=False,
         deployment_eligible=False,checks={name:True for name in (
-        'source_and_artifact_integrity','dependency_versions','bounded_database_inputs','pre2026_boundaries_and_purging',
+        'source_and_artifact_integrity','dependency_versions','bounded_database_inputs','versioned_pre_feature_source_eligibility','pre2026_boundaries_and_purging',
         'unchanged_primary_label','independent_auxiliary_labels','independent_option_context_and_cusum',
         'raw_event_population_without_premodel_spacing','balanced_continuation_targets_and_parameters',
         'q1_calibration_q2_audit_without_refit','prior_only_eight_policy_selection','saved_model_score_and_timing_replay',

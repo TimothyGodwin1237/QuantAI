@@ -1,0 +1,201 @@
+{
+  "status": "completed",
+  "created_utc": "2026-11-04T17:12:30.958472+00:00",
+  "client_date": "2026-11-04",
+  "read_only": true,
+  "bounds": {
+    "start_inclusive": "2020-01-01T00:00:00+05:30",
+    "end_exclusive": "2026-01-01T00:00:00+05:30"
+  },
+  "queried_outcome_labels": false,
+  "year_row_coverage": [
+    {
+      "year": 2020,
+      "rows": 866165,
+      "timestamps": 39375,
+      "first_timestamp": "2020-08-03 03:45:00+00:00",
+      "last_timestamp": "2020-12-31 09:59:00+00:00",
+      "positive_finite_iv": 822686,
+      "positive_finite_spot": 866165,
+      "iv_min": "0.0000",
+      "iv_max": "1067.9355",
+      "iv_mean": "24.2473072488498150",
+      "iv_above_300": 12,
+      "iv_above_1000": 4
+    },
+    {
+      "year": 2021,
+      "rows": 2040151,
+      "timestamps": 92779,
+      "first_timestamp": "2021-01-01 03:45:00+00:00",
+      "last_timestamp": "2021-12-31 10:00:00+00:00",
+      "positive_finite_iv": 1951804,
+      "positive_finite_spot": 2040151,
+      "iv_min": "0.0000",
+      "iv_max": "2456.3179",
+      "iv_mean": "21.4767292866067267",
+      "iv_above_300": 39,
+      "iv_above_1000": 3
+    },
+    {
+      "year": 2022,
+      "rows": 2040473,
+      "timestamps": 92784,
+      "first_timestamp": "2022-01-03 03:45:00+00:00",
+      "last_timestamp": "2022-12-30 09:59:00+00:00",
+      "positive_finite_iv": 1977956,
+      "positive_finite_spot": 2040473,
+      "iv_min": "0.0000",
+      "iv_max": "2634.6866",
+      "iv_mean": "23.2743908156099101",
+      "iv_above_300": 60,
+      "iv_above_1000": 4
+    },
+    {
+      "year": 2023,
+      "rows": 2025004,
+      "timestamps": 92099,
+      "first_timestamp": "2023-01-02 03:45:00+00:00",
+      "last_timestamp": "2023-12-29 10:00:00+00:00",
+      "positive_finite_iv": 1913135,
+      "positive_finite_spot": 2025004,
+      "iv_min": "0.0000",
+      "iv_max": "1173.5123",
+      "iv_mean": "15.3420249889876761",
+      "iv_above_300": 57,
+      "iv_above_1000": 2
+    },
+    {
+      "year": 2024,
+      "rows": 2043650,
+      "timestamps": 92932,
+      "first_timestamp": "2024-01-01 03:45:00+00:00",
+      "last_timestamp": "2024-12-31 10:00:00+00:00",
+      "positive_finite_iv": 1968722,
+      "positive_finite_spot": 2043650,
+      "iv_min": "0.0000",
+      "iv_max": "1601.1415",
+      "iv_mean": "18.3667905187287451",
+      "iv_above_300": 91,
+      "iv_above_1000": 6
+    },
+    {
+      "year": 2025,
+      "rows": 2048571,
+      "timestamps": 93121,
+      "first_timestamp": "2025-01-01 03:45:00+00:00",
+      "last_timestamp": "2025-12-31 09:59:00+00:00",
+      "positive_finite_iv": 1970034,
+      "positive_finite_spot": 2048571,
+      "iv_min": "0.0000",
+      "iv_max": "4540.9600",
+      "iv_mean": "14.8043465185731908",
+      "iv_above_300": 81,
+      "iv_above_1000": 10
+    }
+  ],
+  "snapshot_coverage": [
+    {
+      "year": 2020,
+      "snapshots": 39375,
+      "base_valid_snapshots": 39310,
+      "multiple_expiry_snapshots": 0,
+      "base_exact_spot_coherence": 38922,
+      "base_spot_spread_at_most_005": 38922,
+      "maximum_spot_spread": "28.80",
+      "base_all_positive_iv": 25054,
+      "base_all_iv_in_0_300": 25053,
+      "base_atm_iv_in_0_300": 39012,
+      "base_atm_and_three_otm_each_iv_0_300": 38559,
+      "same_surface_nonexpiry_only": 31071
+    },
+    {
+      "year": 2021,
+      "snapshots": 92779,
+      "base_valid_snapshots": 92342,
+      "multiple_expiry_snapshots": 0,
+      "base_exact_spot_coherence": 92317,
+      "base_spot_spread_at_most_005": 92317,
+      "maximum_spot_spread": "13.35",
+      "base_all_positive_iv": 59789,
+      "base_all_iv_in_0_300": 59788,
+      "base_atm_iv_in_0_300": 91821,
+      "base_atm_and_three_otm_each_iv_0_300": 91642,
+      "same_surface_nonexpiry_only": 73960
+    },
+    {
+      "year": 2022,
+      "snapshots": 92784,
+      "base_valid_snapshots": 92617,
+      "multiple_expiry_snapshots": 0,
+      "base_exact_spot_coherence": 92617,
+      "base_spot_spread_at_most_005": 92617,
+      "maximum_spot_spread": "0.00",
+      "base_all_positive_iv": 71866,
+      "base_all_iv_in_0_300": 71866,
+      "base_atm_iv_in_0_300": 92077,
+      "base_atm_and_three_otm_each_iv_0_300": 91965,
+      "same_surface_nonexpiry_only": 73121
+    },
+    {
+      "year": 2023,
+      "snapshots": 92099,
+      "base_valid_snapshots": 91870,
+      "multiple_expiry_snapshots": 0,
+      "base_exact_spot_coherence": 91805,
+      "base_spot_spread_at_most_005": 91805,
+      "maximum_spot_spread": "22.70",
+      "base_all_positive_iv": 51124,
+      "base_all_iv_in_0_300": 51122,
+      "base_atm_iv_in_0_300": 91146,
+      "base_atm_and_three_otm_each_iv_0_300": 91052,
+      "same_surface_nonexpiry_only": 72371
+    },
+    {
+      "year": 2024,
+      "snapshots": 92932,
+      "base_valid_snapshots": 92456,
+      "multiple_expiry_snapshots": 0,
+      "base_exact_spot_coherence": 92444,
+      "base_spot_spread_at_most_005": 92444,
+      "maximum_spot_spread": "23.85",
+      "base_all_positive_iv": 67550,
+      "base_all_iv_in_0_300": 67550,
+      "base_atm_iv_in_0_300": 91387,
+      "base_atm_and_three_otm_each_iv_0_300": 91329,
+      "same_surface_nonexpiry_only": 72956
+    },
+    {
+      "year": 2025,
+      "snapshots": 93121,
+      "base_valid_snapshots": 93054,
+      "multiple_expiry_snapshots": 0,
+      "base_exact_spot_coherence": 93007,
+      "base_spot_spread_at_most_005": 93007,
+      "maximum_spot_spread": "20.20",
+      "base_all_positive_iv": 66343,
+      "base_all_iv_in_0_300": 66342,
+      "base_atm_iv_in_0_300": 91774,
+      "base_atm_and_three_otm_each_iv_0_300": 91700,
+      "same_surface_nonexpiry_only": 73757
+    }
+  ],
+  "queries": {
+    "year": "\nSELECT date_part('year',timestamp AT TIME ZONE 'Asia/Kolkata')::int AS year,\ncount(*) AS rows,count(DISTINCT timestamp) AS timestamps,\nmin(timestamp) AS first_timestamp,max(timestamp) AS last_timestamp,\ncount(*) FILTER(WHERE implied_volatility>0 AND implied_volatility<'Infinity'::float) AS positive_finite_iv,\ncount(*) FILTER(WHERE underlying_close>0 AND underlying_close<'Infinity'::float) AS positive_finite_spot,\nmin(implied_volatility) AS iv_min,max(implied_volatility) AS iv_max,\navg(implied_volatility) AS iv_mean,\ncount(*) FILTER(WHERE implied_volatility>300) AS iv_above_300,\ncount(*) FILTER(WHERE implied_volatility>1000) AS iv_above_1000\nFROM raw_option_candles WHERE \nunderlying='NIFTY' AND symbol='NIFTY' AND exchange='NSE_FNO'\nAND expiry_flag='WEEK' AND expiry_code=1 AND option_type IN ('CALL','PUT')\nAND timestamp >= TIMESTAMPTZ '2020-01-01 00:00:00+05:30'\nAND timestamp < TIMESTAMPTZ '2026-01-01 00:00:00+05:30'\nAND is_muhurat IS NOT TRUE\n GROUP BY 1 ORDER BY 1\n",
+    "snapshot": "\nWITH pairs AS (\n SELECT timestamp,expiry_date,strike,count(*) AS rows,\n count(*) FILTER(WHERE option_type='CALL') AS calls,\n count(*) FILTER(WHERE option_type='PUT') AS puts,\n count(*) FILTER(WHERE strike>0 AND strike<'Infinity'::float\n AND open>0 AND open<'Infinity'::float AND close>0 AND close<'Infinity'::float\n AND high>=greatest(open,close) AND high<'Infinity'::float\n AND low<=least(open,close) AND low>0 AND volume>=0 AND open_interest>=0) AS valid_ohlc,\n min(underlying_close) AS min_spot,max(underlying_close) AS max_spot,\n avg(underlying_close) AS spot,\n max(implied_volatility) FILTER(WHERE option_type='CALL') AS call_iv,\n max(implied_volatility) FILTER(WHERE option_type='PUT') AS put_iv,\n sum(volume) AS volume,sum(open_interest) AS oi\n FROM raw_option_candles WHERE \nunderlying='NIFTY' AND symbol='NIFTY' AND exchange='NSE_FNO'\nAND expiry_flag='WEEK' AND expiry_code=1 AND option_type IN ('CALL','PUT')\nAND timestamp >= TIMESTAMPTZ '2020-01-01 00:00:00+05:30'\nAND timestamp < TIMESTAMPTZ '2026-01-01 00:00:00+05:30'\nAND is_muhurat IS NOT TRUE\n GROUP BY timestamp,expiry_date,strike\n), ranked_pairs AS (\n SELECT *,row_number() OVER(PARTITION BY timestamp,expiry_date ORDER BY abs(strike-spot),strike) AS atm_rank\n FROM pairs\n), snapshots AS (\n SELECT timestamp,expiry_date,sum(rows) AS rows,sum(calls) AS calls,sum(puts) AS puts,\n count(*) AS strikes,count(*) FILTER(WHERE rows=2 AND calls=1 AND puts=1) AS pairs,\n sum(valid_ohlc) AS valid_ohlc,min(min_spot) AS min_spot,max(max_spot) AS max_spot,\n sum(volume) AS volume,sum(oi) AS oi,\n bool_and(call_iv>0 AND call_iv<'Infinity'::float AND put_iv>0 AND put_iv<'Infinity'::float) AS all_positive_iv,\n bool_and(call_iv>0 AND call_iv<=300 AND put_iv>0 AND put_iv<=300) AS all_bounded_iv,\n count(*) FILTER(WHERE atm_rank=1 AND call_iv>0 AND call_iv<=300 AND put_iv>0 AND put_iv<=300) AS atm_bounded_iv,\n count(*) FILTER(WHERE strike>spot AND strike<=spot+150 AND call_iv>0 AND call_iv<=300) AS otm_call_bounded_iv,\n count(*) FILTER(WHERE strike<spot AND strike>=spot-150 AND put_iv>0 AND put_iv<=300) AS otm_put_bounded_iv\n FROM ranked_pairs GROUP BY timestamp,expiry_date\n), ranked_snapshots AS (\n SELECT *,row_number() OVER(PARTITION BY timestamp ORDER BY\n (expiry_date>=(timestamp AT TIME ZONE 'Asia/Kolkata')::date) DESC NULLS LAST,\n expiry_date ASC NULLS LAST) AS expiry_rank,\n count(*) OVER(PARTITION BY timestamp) AS expiry_count\n FROM snapshots\n), flags AS (\n SELECT *,rows=22 AND calls=11 AND puts=11 AND strikes=11 AND pairs=11 AND valid_ohlc=22\n AND volume>0 AND oi>0 AND expiry_date>=(timestamp AT TIME ZONE 'Asia/Kolkata')::date\n AND (timestamp AT TIME ZONE 'Asia/Kolkata')::time>='09:15'::time\n AND (timestamp AT TIME ZONE 'Asia/Kolkata')::time<'15:30'::time AS base_valid\n FROM ranked_snapshots WHERE expiry_rank=1\n)\nSELECT date_part('year',timestamp AT TIME ZONE 'Asia/Kolkata')::int AS year,\ncount(*) AS snapshots,count(*) FILTER(WHERE base_valid) AS base_valid_snapshots,\ncount(*) FILTER(WHERE expiry_count>1) AS multiple_expiry_snapshots,\ncount(*) FILTER(WHERE base_valid AND max_spot=min_spot) AS base_exact_spot_coherence,\ncount(*) FILTER(WHERE base_valid AND max_spot-min_spot<=0.05) AS base_spot_spread_at_most_005,\nmax(max_spot-min_spot) AS maximum_spot_spread,\ncount(*) FILTER(WHERE base_valid AND all_positive_iv) AS base_all_positive_iv,\ncount(*) FILTER(WHERE base_valid AND all_bounded_iv) AS base_all_iv_in_0_300,\ncount(*) FILTER(WHERE base_valid AND atm_bounded_iv=1) AS base_atm_iv_in_0_300,\ncount(*) FILTER(WHERE base_valid AND max_spot-min_spot<=0.05 AND atm_bounded_iv=1\n AND otm_call_bounded_iv>=3 AND otm_put_bounded_iv>=3) AS base_atm_and_three_otm_each_iv_0_300,\ncount(*) FILTER(WHERE base_valid AND max_spot-min_spot<=0.05 AND atm_bounded_iv=1\n AND otm_call_bounded_iv>=3 AND otm_put_bounded_iv>=3\n AND expiry_date>(timestamp AT TIME ZONE 'Asia/Kolkata')::date) AS same_surface_nonexpiry_only\nFROM flags GROUP BY 1 ORDER BY 1\n"
+  },
+  "source_hashes": {
+    "quantEngine\\research\\option_surface_20261104\\availability_audit.py": "f51c9e89dbe198f05eb4977ee46742a08a4c1e7dc62bcb063b86fb60911b8b22",
+    "datasetCollectorAPI\\src\\collectors\\optionHistorical.collector.js": "fa5bee03eb46cd6f00b110991a17637bb20f663d8295b420e404dc9edd2ae768",
+    "datasetCollectorAPI\\src\\utils\\expiryUtils.js": "4416c608543a7561d657aa7d87774927dc566669d7901c97f4738662dee18822",
+    "quantEngine\\entry_ai\\raw_events\\options_context.py": "565bc99966229163279a3647d66bfa837f769ec79acb81e8283b3ccdbb1f7a9f"
+  },
+  "cautions": [
+    "300 percent IV ceiling is an availability sensitivity screen, not a tuned signal threshold; no outcomes queried.",
+    "Collector overwrites API expiry_date using its static calendar. Contract identity is reconstructed, not an independently preserved broker identifier.",
+    "created_at/updated_at are ingestion/backfill timestamps, not historical publication or exchange receipt time.",
+    "Minute IV is available in broker historical response; contemporaneous availability remains unverified. Require completed-bar lag and sensitivity checks.",
+    "Missing IV is stored as zero; do not treat it as a real zero volatility estimate.",
+    "Stored spot/premium/OI return deltas can cross actual expiry identity; only raw levels plus explicit causal identity-aware differences are eligible."
+  ]
+}

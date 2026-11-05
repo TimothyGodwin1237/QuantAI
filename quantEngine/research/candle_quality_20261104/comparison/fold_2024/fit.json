@@ -1,0 +1,129 @@
+{
+  "stage1": {
+    "rows": 16459,
+    "class_counts": [
+      183,
+      16276
+    ],
+    "class_weights": [
+      44.96994535519126,
+      0.5056217743917425
+    ],
+    "parameters": {
+      "objective": "binary:logistic",
+      "tree_method": "hist",
+      "n_jobs": 1,
+      "random_state": 42,
+      "max_depth": 3,
+      "n_estimators": 180,
+      "learning_rate": 0.04,
+      "min_child_weight": 20,
+      "subsample": 0.7,
+      "colsample_bytree": 0.7,
+      "reg_lambda": 20,
+      "reg_alpha": 2
+    }
+  },
+  "stage2": {
+    "rows": 16276,
+    "class_counts": [
+      8371,
+      7905
+    ],
+    "class_weights": [
+      0.9721658105363756,
+      1.0294750158127768
+    ],
+    "parameters": {
+      "objective": "binary:logistic",
+      "tree_method": "hist",
+      "n_jobs": 1,
+      "random_state": 42,
+      "max_depth": 3,
+      "n_estimators": 180,
+      "learning_rate": 0.04,
+      "min_child_weight": 100,
+      "subsample": 0.65,
+      "colsample_bytree": 0.5,
+      "reg_lambda": 60,
+      "reg_alpha": 5
+    }
+  },
+  "calibration": {
+    "baseline": {
+      "method": "identity",
+      "rows": 3612,
+      "mapping_fit_rows": 1934,
+      "audit_rows": 1678,
+      "audit_start": "2023-04-01T00:00:00+05:30",
+      "purge_minutes": 30,
+      "first_timestamp": "2023-01-02T04:08:00+00:00",
+      "last_timestamp": "2023-06-30T09:20:00+00:00",
+      "raw_brier": 0.3904081151201632,
+      "mapped_brier": 0.049892559604002504,
+      "raw_log_loss": 1.054415934237263,
+      "mapped_log_loss": 0.21893038792053374,
+      "raw_balanced_accuracy": 0.6220659312078719,
+      "mapped_balanced_accuracy": 0.5
+    },
+    "stage2": {
+      "method": "balanced_logit_offset",
+      "rows": 3512,
+      "mapping_fit_rows": 1921,
+      "audit_rows": 1591,
+      "audit_start": "2023-04-01T00:00:00+05:30",
+      "purge_minutes": 30,
+      "first_timestamp": "2023-01-02T04:08:00+00:00",
+      "last_timestamp": "2023-06-30T09:20:00+00:00",
+      "slope": 1.0,
+      "intercept": 0.017589751018795598,
+      "mapping_intercept": 0.017589751018795598,
+      "raw_brier": 0.2485707143203488,
+      "mapped_brier": 0.2485876844314779,
+      "raw_log_loss": 0.6902822055536776,
+      "mapped_log_loss": 0.6903161165367737
+    }
+  },
+  "direction_features": [
+    "relative_velocity_3m",
+    "relative_velocity_15m",
+    "relative_velocity_60m",
+    "relative_acceleration_3_vs_15",
+    "relative_body_atr",
+    "relative_wick_pressure",
+    "relative_close_location",
+    "relative_vwap_atr",
+    "relative_trend_15m",
+    "relative_ema_slope_15m",
+    "relative_vwap_slope_15m",
+    "relative_body_dominance_5m",
+    "relative_breakout_freshness",
+    "opening_ahead_clearance_atr",
+    "opening_range_location",
+    "previous_day_ahead_clearance_atr",
+    "previous_day_behind_distance_atr"
+  ],
+  "bounds": {
+    "fit": [
+      "2020-08-03T00:00:00+05:30",
+      "2023-01-01T00:00:00+05:30"
+    ],
+    "cal": [
+      "2023-01-01T00:00:00+05:30",
+      "2023-07-01T00:00:00+05:30"
+    ],
+    "selection": [
+      "2023-07-01T00:00:00+05:30",
+      "2024-01-01T00:00:00+05:30"
+    ],
+    "evaluation": [
+      "2024-01-01T00:00:00+05:30",
+      "2025-01-01T00:00:00+05:30"
+    ]
+  },
+  "hashes": {
+    "stage1.json": "7fde9b3e26d8ba4293dfd9901008e8d4b3f9a65a1efdaea5f304abef05296db8",
+    "stage2.json": "0978297cbf4380f61745c1ef4bf5befeee4841229a8f15aec8b5f85fd40cd810",
+    "positions.npz": "77f5a983b387e07e2f9fd3d79d548210999ce106f47d54bb8408526b20863e10"
+  }
+}

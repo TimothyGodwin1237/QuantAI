@@ -1,0 +1,13 @@
+{
+  "status": "complete",
+  "hashes": {
+    "stage1.json": "8e41ac9a418a2da7fcf8b0c4be4d51d72d670bdefe7d609e947a573426522506",
+    "stage2.json": "135b6f456a77688c86ea43420c2159d073791078d33d200ab09cb044937f4925",
+    "positions.npz": "377c44b65872420e1471ac4f983a54764dbbcfaf71dc689baa4e7de597899b62",
+    "fit.json": "82441119b6708c7063d8687af4f3012fa9e6ead2d956a691aea7141ea3344002",
+    "frozen_selection.json": "e1051d066b34602a80aa7edd520f6f10ff2a2b6387808b963e12e8a08d366ffc",
+    "predictions.csv": "727f5391a3d8180e089318595a529409d4c77e9a383e21e6f795c23f340885af",
+    "results.json": "2ce4d04b5a6587f27def40d08dd74bf6fa22f0c93e4a95f2e59ebd32463cc033",
+    "verification.json": "003a6358e4492667b15e832779cdb0679f73de1c8095eec2afb9f9eae79f894a"
+  }
+}

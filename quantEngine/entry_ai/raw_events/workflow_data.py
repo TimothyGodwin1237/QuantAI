@@ -26,6 +26,7 @@ from .config import LABEL
 from .workflow_config import DATA_ROOT,START,CUTOFF,EVALUATION_END
 from .options_context import QUERY,AGGREGATE_COLUMNS,finalize_snapshots,align_options_context
 from .events import expansion_labels,cusum_events
+from .preprocessing import LEGACY,CORRECTED,resolve_version,filter_feature_sources
 
 VERSIONS=('numpy','pandas','xgboost','scikit-learn','joblib','tqdm')
 CANDLE_QUERY="""SELECT * FROM raw_underlying_candles
@@ -71,21 +72,37 @@ def clean_candles(raw):
     rejected=clean.loc[invalid,['timestamp','open','high','low','close','volume']].copy()
     return clean.loc[~invalid].reset_index(drop=True),quality,rejected
 
-def regenerate_features(raw):
+def regenerate_features_with_audit(raw, *, preprocessing_version=LEGACY, show_progress=True):
+    """Versioned feature path with explicit source-exclusion accounting."""
     clean,quality,rejected=clean_candles(raw)
+    clean,preprocessing=filter_feature_sources(clean,preprocessing_version)
     sessions=assign_session_id(clean)
-    features=build_causal_features(clean,sessions,show_progress=True)
+    if clean.empty:
+        features=clean.copy()
+        features['source_cache_position']=np.arange(0,dtype=int)
+        return features,sessions,quality,rejected,preprocessing['off_minute_rows'],preprocessing
+    features=build_causal_features(clean,sessions,show_progress=show_progress)
     times=pd.DatetimeIndex(pd.to_datetime(features.timestamp,utc=True))
     grid=times.as_unit('ns').asi8%60_000_000_000==0
+    # Legacy position values intentionally precede post-feature grid filtering.
     features['source_cache_position']=np.arange(len(features))
+    off_minute=int((~grid).sum()) if preprocessing_version==LEGACY else preprocessing['off_minute_rows']
     return (features.loc[grid].reset_index(drop=True),sessions.loc[grid].reset_index(drop=True),
-            quality,rejected,int((~grid).sum()))
+            quality,rejected,off_minute,preprocessing)
+
+
+def regenerate_features(raw, *, preprocessing_version=LEGACY, show_progress=True):
+    """Keep the original five-result interface and legacy default for callers."""
+    return regenerate_features_with_audit(raw,preprocessing_version=preprocessing_version,
+                                         show_progress=show_progress)[:5]
+
 
 def load_market_inputs(directory):
     directory=Path(directory).resolve()
     if not directory.is_relative_to(DATA_ROOT):raise ValueError('Inputs must belong to model artifacts')
     metadata=read(directory/'dataset.json')
     if metadata['storage']!='compact_model_inputs_v1':raise ValueError('Unsupported input storage')
+    preprocessing_version=resolve_version(metadata)
     check_hashes(directory,metadata['files'])
     for name,expected in metadata['versions'].items():
         if version(name)!=expected:raise ValueError(f'Dataset dependency differs: {name}')
@@ -97,7 +114,9 @@ def load_market_inputs(directory):
         prefix=(ROOT/metadata['prefix_directory']).resolve()
         if prefix!=directory.parents[1]/'inputs':raise ValueError('Evaluation prefix escaped its model run')
         if digest(prefix/'dataset.json')!=metadata['prefix_dataset_sha256']:raise ValueError('Warmup snapshot changed')
-        previous,previous_options,_=load_market_inputs(prefix)
+        previous,previous_options,prefix_metadata=load_market_inputs(prefix)
+        if resolve_version(prefix_metadata)!=preprocessing_version:
+            raise ValueError('Evaluation preprocessing differs from frozen development inputs')
         raw=pd.concat([previous,raw],ignore_index=True)
         snapshots=pd.concat([previous_options[AGGREGATE_COLUMNS],snapshots[AGGREGATE_COLUMNS]],ignore_index=True)
     snapshots=finalize_snapshots(snapshots,cutoff=stamp(metadata['stop_exclusive']))
@@ -107,7 +126,10 @@ def load_market_inputs(directory):
 
 def load_dataset(directory):
     raw,_,metadata=load_market_inputs(directory)
-    frame,sessions,_,_,_=regenerate_features(raw)
+    frame,sessions,_,_,_,preprocessing=regenerate_features_with_audit(
+        raw,preprocessing_version=resolve_version(metadata))
+    if 'preprocessing_report' in metadata and metadata['preprocessing_report']!=preprocessing:
+        raise ValueError('Regenerated source-exclusion accounting differs from frozen inputs')
     if frame_fingerprint(frame)!=metadata['features_sha256'] or frame_fingerprint(sessions.to_frame())!=metadata['sessions_sha256']:
         raise ValueError('Regenerated features differ from frozen inputs')
     assert_window(frame.timestamp,metadata['start'],metadata['stop_exclusive'])
@@ -117,13 +139,21 @@ def ensure_development_data(run_directory):
     """Never loads 2026, including when all previous artifacts were deleted."""
     return build_dataset(Path(run_directory)/'inputs',START,CUTOFF)
 
-def build_dataset(directory,start,stop,*,prefix=None):
+def build_dataset(directory,start,stop,*,prefix=None,preprocessing_version=None):
     directory=Path(directory).resolve()
     if not directory.is_relative_to(DATA_ROOT):raise ValueError('Inputs belong under artifacts/entry_ai')
+    requested=None if preprocessing_version is None else resolve_version({'preprocessing_version':preprocessing_version})
+    inherited=resolve_version(read(Path(prefix)/'dataset.json')) if prefix is not None else None
+    if inherited is not None and requested is not None and requested!=inherited:
+        raise ValueError('Evaluation preprocessing must inherit its frozen development version')
     if (directory/'dataset.json').exists():
         metadata=read(directory/'dataset.json');check_hashes(directory,metadata['files'])
         if (metadata['start'],metadata['stop_exclusive'])!=(start,stop):raise ValueError('Dataset boundaries changed')
+        saved=resolve_version(metadata)
+        expected=inherited if inherited is not None else requested
+        if expected is not None and saved!=expected:raise ValueError('Dataset preprocessing version changed')
         return directory
+    preprocessing_version=inherited if inherited is not None else requested or CORRECTED
     directory.mkdir(parents=True,exist_ok=True)
     query_start=CUTOFF if prefix is not None else start
     raw_new=read_market(query_start,stop)
@@ -133,7 +163,9 @@ def build_dataset(directory,start,stop,*,prefix=None):
         previous,previous_options,_=load_market_inputs(prefix)
         raw=pd.concat([previous,raw_new],ignore_index=True)
         aggregates=pd.concat([previous_options[AGGREGATE_COLUMNS],options_new],ignore_index=True)
-    frame,sessions,quality,rejected,off_minute=regenerate_features(raw)
+    frame,sessions,quality,rejected,off_minute,preprocessing=regenerate_features_with_audit(
+        raw,preprocessing_version=preprocessing_version)
+    if frame.empty:raise ValueError('No admissible candle sources remain after preprocessing')
     snapshots=finalize_snapshots(aggregates,cutoff=stamp(stop))
     temp=directory/'market.joblib.tmp'
     joblib.dump({'candles':raw_new,'options':options_new},temp,compress=3)
@@ -146,6 +178,7 @@ def build_dataset(directory,start,stop,*,prefix=None):
         'options_available':options.option_context_available,'finite_model_inputs':
         np.isfinite(frame[MODEL_INPUT_FEATURES].to_numpy(float)).all(axis=1)}).groupby('year').sum()
     metadata=dict(storage='compact_model_inputs_v1',status='complete',start=start,stop_exclusive=stop,
+        preprocessing_version=preprocessing_version,preprocessing_report=preprocessing,
         first_timestamp=frame.timestamp.iloc[0],last_timestamp=frame.timestamp.iloc[-1],rows=len(frame),raw_rows=len(raw),
         cleaning=asdict(quality),additional_invalid_price_volume_rows=len(rejected),off_minute_rows=off_minute,
         rejected_price_volume_rows=rejected.to_dict('records'),versions={name:version(name) for name in VERSIONS},

@@ -1,0 +1,415 @@
+{
+  "verification_passed": true,
+  "checked_at_utc": "2026-11-05T06:05:24.769155+00:00",
+  "checks": {
+    "complete_provenance_chain": true,
+    "baseline_preserved": true,
+    "bounded_pre2026_inputs": true,
+    "independent_surface_level_formula_and_validity": true,
+    "independent_closed_candle_lag_and_missingness": true,
+    "matched_population_across_all_variants": true,
+    "independent_labels_events_and_relative_features": true,
+    "purged_training_memberships_and_exact_class_balance": true,
+    "q1_calibration_and_q2_audit": true,
+    "independent_prior_only_eight_policy_selection": true,
+    "loaded_model_full_timeline_score_replay": true,
+    "closed_candle_prediction_timing": true,
+    "independent_classification_frequency_and_opportunity_metrics": true,
+    "unchanged_acceptance": true,
+    "identical_stage1_predictions": true,
+    "registry_consistency": true
+  },
+  "experiments": [
+    {
+      "year": 2023,
+      "variant": "matched_core",
+      "quality_acceptance": {
+        "active_moves": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "strict_precision_at_least_55_percent": false,
+          "at_least_100_resolved_signals": true,
+          "average_2_to_3_signals_per_session": false,
+          "both_directions_represented": true
+        },
+        "setup_sniper": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "strict_precision_at_least_55_percent": false,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "at_least_30_resolved_signals": true,
+          "at_least_10_call_signals": true,
+          "at_least_10_put_signals": true
+        }
+      }
+    },
+    {
+      "year": 2023,
+      "variant": "surface_lag1",
+      "quality_acceptance": {
+        "active_moves": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "strict_precision_at_least_55_percent": false,
+          "at_least_100_resolved_signals": true,
+          "average_2_to_3_signals_per_session": false,
+          "both_directions_represented": true
+        },
+        "setup_sniper": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "strict_precision_at_least_55_percent": false,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "at_least_30_resolved_signals": true,
+          "at_least_10_call_signals": true,
+          "at_least_10_put_signals": true
+        }
+      }
+    },
+    {
+      "year": 2023,
+      "variant": "surface_lag3",
+      "quality_acceptance": {
+        "active_moves": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "strict_precision_at_least_55_percent": false,
+          "at_least_100_resolved_signals": true,
+          "average_2_to_3_signals_per_session": false,
+          "both_directions_represented": true
+        },
+        "setup_sniper": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "strict_precision_at_least_55_percent": false,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "at_least_30_resolved_signals": true,
+          "at_least_10_call_signals": true,
+          "at_least_10_put_signals": true
+        }
+      }
+    },
+    {
+      "year": 2024,
+      "variant": "matched_core",
+      "quality_acceptance": {
+        "active_moves": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "strict_precision_at_least_55_percent": false,
+          "at_least_100_resolved_signals": true,
+          "average_2_to_3_signals_per_session": false,
+          "both_directions_represented": true
+        },
+        "setup_sniper": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "strict_precision_at_least_55_percent": false,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "at_least_30_resolved_signals": true,
+          "at_least_10_call_signals": true,
+          "at_least_10_put_signals": true
+        }
+      }
+    },
+    {
+      "year": 2024,
+      "variant": "surface_lag1",
+      "quality_acceptance": {
+        "active_moves": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "strict_precision_at_least_55_percent": false,
+          "at_least_100_resolved_signals": true,
+          "average_2_to_3_signals_per_session": false,
+          "both_directions_represented": true
+        },
+        "setup_sniper": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "strict_precision_at_least_55_percent": false,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "at_least_30_resolved_signals": true,
+          "at_least_10_call_signals": true,
+          "at_least_10_put_signals": true
+        }
+      }
+    },
+    {
+      "year": 2024,
+      "variant": "surface_lag3",
+      "quality_acceptance": {
+        "active_moves": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "strict_precision_at_least_55_percent": false,
+          "at_least_100_resolved_signals": true,
+          "average_2_to_3_signals_per_session": false,
+          "both_directions_represented": true
+        },
+        "setup_sniper": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "strict_precision_at_least_55_percent": false,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "at_least_30_resolved_signals": true,
+          "at_least_10_call_signals": true,
+          "at_least_10_put_signals": true
+        }
+      }
+    },
+    {
+      "year": 2025,
+      "variant": "matched_core",
+      "quality_acceptance": {
+        "active_moves": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "strict_precision_at_least_55_percent": false,
+          "at_least_100_resolved_signals": true,
+          "average_2_to_3_signals_per_session": false,
+          "both_directions_represented": true
+        },
+        "setup_sniper": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "strict_precision_at_least_55_percent": false,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "at_least_30_resolved_signals": true,
+          "at_least_10_call_signals": true,
+          "at_least_10_put_signals": true
+        }
+      }
+    },
+    {
+      "year": 2025,
+      "variant": "surface_lag1",
+      "quality_acceptance": {
+        "active_moves": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "strict_precision_at_least_55_percent": false,
+          "at_least_100_resolved_signals": true,
+          "average_2_to_3_signals_per_session": false,
+          "both_directions_represented": true
+        },
+        "setup_sniper": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "strict_precision_at_least_55_percent": false,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "at_least_30_resolved_signals": true,
+          "at_least_10_call_signals": true,
+          "at_least_10_put_signals": true
+        }
+      }
+    },
+    {
+      "year": 2025,
+      "variant": "surface_lag3",
+      "quality_acceptance": {
+        "active_moves": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "strict_precision_at_least_55_percent": false,
+          "at_least_100_resolved_signals": true,
+          "average_2_to_3_signals_per_session": false,
+          "both_directions_represented": true
+        },
+        "setup_sniper": {
+          "stage1_balanced_accuracy_above_chance": true,
+          "strict_precision_at_least_55_percent": false,
+          "resolved_directional_precision_at_least_80_percent": false,
+          "at_least_30_resolved_signals": true,
+          "at_least_10_call_signals": true,
+          "at_least_10_put_signals": true
+        }
+      }
+    }
+  ],
+  "evidence_sha256": {
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\fit.json": "42853c4297e00ad2c0970ce10dc4596000c744de6b775e49f9a08d23b88d6cfc",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\freeze.json": "0689d7bdd293ba53665a90c2901fb8319ffd5ee3d3b4a61a9c1737bf69204224",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\frozen_selection.json": "b0b94132711f71569279b68ef44d0a57dd04481654847279b7a07f0ceee3ebdf",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\inputs\\dataset.json": "d4b6a976b3c686ab88b720d26055e9dcc4c3cb4639de8b2aa50d0dbb783c5dc2",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\inputs\\market.joblib": "c11408fe0194f048a85184a5be46f236c6cf2b554703a953d4e9f880d0287d8b",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\inputs.json": "f0082bd9a8fc0e87ddf451f5956240e8e74b0f94ef8ce4f628fda513245c872c",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\manifest.json": "e8430e2d438a122075b32d8f6cf12457551eab4adeeb2203c9034fa984f4fa2b",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\metadata.json": "e1fc63787eb2db06cdfa84323efbf36149b597122ebdc270ce7c8223e6b91a51",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\options_context.json": "85820235f8f6e0d4ff1ac4d41872a16fffabc304d546c5f6bd631371da107a23",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\protocol.json": "57dc82c5580c42e0f397f4c6542593d41aa8735ac3946ce8bf557762e6a7f165",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\results.json": "cf0f274b897b8ad8443990e4e390a44c4a672c3258fded9f22be0b7bada02b4e",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\selection_predictions.csv": "0350160ef1f214907ac42d92631acbb541a237caf41cf82738af0864cf86c032",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\stage1.json": "e2b2782a50d63fd02e5d8616ffbbff9c7a1abaabca08f573155cac91133233de",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\stage2.json": "11b4568e3a66d0977cec2c67235d60cabeb656f10e1f7aacaea5d828a42f666e",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\training_positions.npz": "cac6312321b5ae566fae07615678b61bde998ada3a3ff9a60055d4dff9c20c99",
+    "artifacts\\entry_ai\\model_2026-10-29_(14.04.34)\\verification.json": "89ba13f1378099da19065539c9ebb7165508c22df962c173fc760c6f062e655f",
+    "entry_ai\\artifacts.py": "ad99bd3eec49302436082493a5aeee7b2d3d0101f9216f7551b1f4054775cecc",
+    "entry_ai\\config\\__init__.py": "9e6521cce3c40ba440d9d866d0a9d0b6b5aa2f59a00b09cd397a8300b12801a8",
+    "entry_ai\\config\\settings.py": "b0f455f3a5198f60caf4ee105bc71d5ad8be93bc19aebf7aea17d120f4d422e1",
+    "entry_ai\\config\\training_config.py": "6631e5f059c6f518656acfb1f109555c76022e073dd50063457b7595a29970c0",
+    "entry_ai\\data\\__init__.py": "ae4c874db9bbbf13457610216fca8f972e9e0c21ee164a8c5d591697497265f5",
+    "entry_ai\\data\\data_quality.py": "84cf92966ad06c1f9e982209a9a353643121714baea987915b4c3d92d6fa2ae8",
+    "entry_ai\\data\\database.py": "ffbb7de80d617cf9b7cef159d14499bc38040bd44cbd9ddfbff8a89dbbdbb906",
+    "entry_ai\\data\\historical.py": "9396e7361343651f0e7bf6d9d54f5ba0b6231cacbecb781fb0952876ea9db94d",
+    "entry_ai\\data\\training_data_filter.py": "0c2b26dd24fe37e63dd6acbb3d21463935b3b0748757c86849c3df999398c818",
+    "entry_ai\\decision\\__init__.py": "470712371110d967c9c739055a4e4e5df87fddbdde63b5c5d9b1317d165fda94",
+    "entry_ai\\decision\\classification_policy.py": "2b9249b5393a8aecb7ae31591ad595dfc2ae8f123f8c640001e1b301768ac541",
+    "entry_ai\\decision\\price_action.py": "4541eaf6b900a4c358079d2a4e5dc4cca50045a7f50d3d80517ca32229da1fed",
+    "entry_ai\\decision\\setup_events.py": "a7b1abe608ecc63352c41fae52e891705f7afcfe08cfd2853d9e8bc2310f4883",
+    "entry_ai\\evaluation\\__init__.py": "4cc51f2ee841db08c696960a28f20f36cc27a5473a8f6210222cc9f790d9ef4b",
+    "entry_ai\\evaluation\\actionable.py": "f7576fb52aab801e23960f097437c76dfb01fd9b9988b95842b4908be3c85310",
+    "entry_ai\\evaluation\\classification.py": "1743e6c5faa8188bb37dbcd0b4313c51c377cc380afddcf2426edf29a6cdaddb",
+    "entry_ai\\evaluation\\replay_audit.py": "1f878a097a542a998522a17e56a1fc89ed4f1a4ed7c3b8db284da4eb586e48f5",
+    "entry_ai\\features\\__init__.py": "0bd3882eda84e3cc810877d5831f21346d2d7c0a2f2a5a475a912af0221a6129",
+    "entry_ai\\features\\classification.py": "2993f620e6c2b92eb42702ae7236081fe88a17e44c6e72e728d1d299cb7fcd57",
+    "entry_ai\\features\\feature_generator.py": "2392651b9b94f4846dbc27ff3a3afd9c435e2ccb501e9e48155ff2e1803d327a",
+    "entry_ai\\features\\higher_timeframe.py": "6638e93571a60fb9eb4fbc256fde6b036cad6eb9c7996d25811f2d78db115320",
+    "entry_ai\\features\\momentum.py": "5deab8d2b4bcc3dac5b645f215994f32016c864ab32db64dc402ed987c5f8196",
+    "entry_ai\\features\\price.py": "6da06f9f2270d129830d5f1e8976ec29bcee867ed847e854772be81e7875b80e",
+    "entry_ai\\features\\regime.py": "ca213323ad7e850e8d303c4e69a1a6ea27f64f096662811afca54dc57ecb1d50",
+    "entry_ai\\features\\setup_relative.py": "ed7e55cc0674782520c981a75245c77d25ecfea7afb1acdbe2daaa5edd1503f4",
+    "entry_ai\\features\\setup_structure.py": "9c6a12690cc5e1125bd9ba0e74cf8eb12a9a415e7798b690007ea2f01d050b2e",
+    "entry_ai\\features\\specialist.py": "d72ae28ff20132dc407a93a7a03a69073778f9754d995f965f29aa5fcd9c3b59",
+    "entry_ai\\features\\trend.py": "051897550c2ebdc7e7ecb4d215f8f21ffcc84b5694f1326f9d0e928e10b545a9",
+    "entry_ai\\features\\volatility.py": "f34c50b55c80bdc57044abd7dbbb4c51373b4734a01f639c4a9e624ad35ed2e8",
+    "entry_ai\\labeling\\__init__.py": "a0e77b8cef9aa349e9b552140b3d31e4221cb83459b67f57c0860c65c5a68265",
+    "entry_ai\\labeling\\breakout.py": "4b805b4593bb0d8b80b973950e14759f37d29d90507972d391b554c2d0cc9192",
+    "entry_ai\\labeling\\label_config.py": "ba201205699a34c978ce11e6f3c13371d972cee3968a181dc09c25857f2b816d",
+    "entry_ai\\raw_events\\__init__.py": "a3c3032dc836dff24d3cc39d457f24a5c23c336f213ee6948a299c5b434c0cb3",
+    "entry_ai\\raw_events\\candles.py": "37f76fdd2fa4d87f29e3104e8d28a978249b27fd97e27fb62f7f26d3823b720f",
+    "entry_ai\\raw_events\\common.py": "ddc91bd78f5bb5cb2c3eea3bcfba94841fb9584664b8a533ea7b82a14e29b5a8",
+    "entry_ai\\raw_events\\config.py": "e7338c7bbaf5eee97c81c8875eec2047e138de686cbaed5a8ba60869abc6e00e",
+    "entry_ai\\raw_events\\core.py": "69ab3d89a69b93c07e8702e1ee44ba01e8fcf35d9672a9873d429d520589adc4",
+    "entry_ai\\raw_events\\events.py": "7702d8b7da8c81fe318f05fd838df62559804cb693c2a14c626eec91f2455b65",
+    "entry_ai\\raw_events\\independent.py": "34f2930feeda952663752442b6ff3bcb175edf0a6a3997c71e795469c8f4af6c",
+    "entry_ai\\raw_events\\independent_metrics.py": "86ef1544a8b7fe277de77306dc6815c2ec0981a9b55049e9ee29a0ffe1be1d62",
+    "entry_ai\\raw_events\\metrics.py": "67618b39777508a60de43b1fbcc4bcb177049f466c75d4541271fefa6c170a61",
+    "entry_ai\\raw_events\\models.py": "53b6a9bb77a52b4d6afae82f37bf55804d3f88232c761ac69e63063b5bd0407b",
+    "entry_ai\\raw_events\\opportunities.py": "f5929ecddb16baaf8b0995da368342de8e246225ba2ace54e8bf924e78544d6d",
+    "entry_ai\\raw_events\\options_context.py": "565bc99966229163279a3647d66bfa837f769ec79acb81e8283b3ccdbb1f7a9f",
+    "entry_ai\\raw_events\\prediction.py": "c10419874294622c731b3fa0054dd420fa9b46c3e2042dff9931a2f16aae0e5d",
+    "entry_ai\\raw_events\\replay.py": "eac408a8303f722d3450613fb432ff491036e90d7f6e53627cd60957485c2eed",
+    "entry_ai\\raw_events\\reporting.py": "3700ff650fd5b819d4f1d9324b10d1ab9013c9771b56f7d6e214a094e9425f37",
+    "entry_ai\\raw_events\\runtime.py": "fd67fc916877137a1eb268a0644d4b3dd1896427c3c972b5c3d46aaf0f6ec7f3",
+    "entry_ai\\raw_events\\workflow.py": "893834160b0797be829f813831fec43e25114d071048ead0f874eb81b8cc88a7",
+    "entry_ai\\raw_events\\workflow_config.py": "ccec747b6e74a155995dd2107d1367e51c7d8df9210e6a83d74011569a08c149",
+    "entry_ai\\raw_events\\workflow_data.py": "23d568127c14d99593bef066a2c4fd4608682e7b0c86ac9e1db7a9eb9fbd7757",
+    "entry_ai\\raw_events\\workflow_verify.py": "45f04577730cc48a8cd7e70598e9ed736de536ec09d75827ef15e478d290c3d6",
+    "entry_ai\\session_utils.py": "722544a6705d9e620c3c93a3fad05e731935cd9cfbae91e7612ec9df764f9b1e",
+    "entry_ai\\trading_calendar.py": "4671305dafe07d57da6c2016521adc8baf7f1965b0ac0a8ba2c716999d3a18f5",
+    "entry_ai\\train.py": "9419364c0f29dbcf1b09488b3535a4bef5994bca06dd34aad7818ce451ac357f",
+    "entry_ai\\training\\__init__.py": "9a521710245ae2b37ea0521dbf9e62fcb1973b79c38c799b94e0b85a68b981e4",
+    "entry_ai\\training\\classifiers.py": "6d70e61b24b23ad886f5ef71476d3f75dbe4e8e8e07c4229c76e5c95d1bf2be9",
+    "entry_ai\\training\\legacy_evaluation.py": "f9091be6fe03c2bbada5d92175c76988ac67381d91e3688a645dfb340bc1d762",
+    "entry_ai\\verify_classification_run.py": "0a3c43483f5bcf1aab9beee00ab33d75ef093923e4c9e008957162d83a26996f",
+    "research\\directional_recovery_20261029\\audit.py": "7387468d24ff438720e2fae5d6b3987a804d97c650ff161366043e4306b558cb",
+    "research\\directional_recovery_20261029\\development.joblib": "24d765531eb7b827be09ecab96155a13cb2ade5755d96c3c0170ac1f586898f7",
+    "research\\directional_recovery_20261029\\development.json": "0f56968f39ba9a4c60e22afd21371e772cdabb1104af2491c82ec041ae0a61e7",
+    "research\\directional_recovery_20261029\\fold_2023\\fit.json": "f588bf0c33490478ddf9e420b7a2d01921a57b277a2a6e5860304af46f23ba77",
+    "research\\directional_recovery_20261029\\fold_2023\\positions.npz": "ca9d1859f578945749d16969e90349504eaa5577742043cec2777e6f39a32895",
+    "research\\directional_recovery_20261029\\fold_2023\\stage1_balanced.json": "be4a36203199c66e1e43bca2f41d1fe5b97cc08aefe98186cdb634f578646895",
+    "research\\directional_recovery_20261029\\fold_2023\\stage1_natural.json": "7f7e67abe00a9278867232add288800a4374398cc0e07abde89c93f7549c3dff",
+    "research\\directional_recovery_20261029\\fold_2023\\stage2.json": "8c2f92a00536446d81aafc80ea328dad63a4792989c690686c0d3282244452b9",
+    "research\\directional_recovery_20261029\\fold_2024\\fit.json": "e7ddc62ea96b8918c5096322e47114ce87dcfa1275e22fbda916a90360402a92",
+    "research\\directional_recovery_20261029\\fold_2024\\positions.npz": "fca1808afd59282b8018bb18039a01f08d34bef48995a73c4b47e4fe9acbb461",
+    "research\\directional_recovery_20261029\\fold_2024\\stage1_balanced.json": "14752c6c719cc3bd6776b2aedbe1ad6cd52830e0b33a24ba34a30a0a902fdca0",
+    "research\\directional_recovery_20261029\\fold_2024\\stage1_natural.json": "d01ec54b8559c336ba89b83c0d0b1fb1df494773495f62f47d8878eaf2008dc2",
+    "research\\directional_recovery_20261029\\fold_2024\\stage2.json": "dd492bed4f95795d775bf8aa4e960d0411251f3eb4ab4a181cc92b11431a2ca5",
+    "research\\directional_recovery_20261029\\fold_2025\\fit.json": "e7af4b8a7bcc1242dc5da0f4b1070aa9e3fd29b8c4c73f62801b1ac83851aba0",
+    "research\\directional_recovery_20261029\\fold_2025\\positions.npz": "333c712044df72c37c9d8a8ae204fd5fa233139c3907ff8fe49c0a038c6f52f1",
+    "research\\directional_recovery_20261029\\fold_2025\\stage1_balanced.json": "023b36a3628d2178cc01204bdabbe97caffa0207b8153b52f662b591bdb9fcb6",
+    "research\\directional_recovery_20261029\\fold_2025\\stage1_natural.json": "9192d47bec72d8cc96d0ceadc1e7627c888ce94e737d04d1f9d7d86dc4b4eed6",
+    "research\\directional_recovery_20261029\\fold_2025\\stage2.json": "00aac0b9d3467f2f5133242ad033674e0477e96a0d751a382395cdd313c854d6",
+    "research\\directional_recovery_20261029\\protocol.json": "fb6d1e9f5c556c73a0967bd6253f8f9d9c5ec97ce974fc97bbaf7512f9157baa",
+    "research\\directional_recovery_20261029\\provenance.json": "7be8626b833084414d0428f742e679db11e5c1e73787461d33f2131bb48f782f",
+    "research\\directional_recovery_20261029\\run.py": "f69702233c9604a2d5c86780cb8f87fa20eedf4e1e7e662efe2204378e0ad645",
+    "research\\option_surface_20261104\\availability.json": "fa6d764613b3476ec05e42eceef7d6935cf91aeabc7f939c44c4ed50c977f08c",
+    "research\\option_surface_20261104\\availability_audit.py": "f51c9e89dbe198f05eb4977ee46742a08a4c1e7dc62bcb063b86fb60911b8b22",
+    "research\\option_surface_20261104\\context.py": "83f32d8f0583d665a80c1c109362bbe177d25dd51ffa44dee301876da4db5e68",
+    "research\\option_surface_20261104\\context_validation.json": "2aa0bde6b0930788e18b110fdd05b942c4a1064ab872b57c3e839fba8dcfded9",
+    "research\\option_surface_20261104\\experiments.csv": "ec8133ffaa82673029b348402b56f6b858c467473ea690518ffa9819f0d5230e",
+    "research\\option_surface_20261104\\fold_2023\\matched_core\\complete.json": "87d7b08aefcfa662c53d195cd07ae96d40721196ee5f51e40090b4e3bd41a2e5",
+    "research\\option_surface_20261104\\fold_2023\\matched_core\\fit.json": "63c2f9092fe5ca6feeb1a3b06c8ae249029321dde2ed94f90ca61d23b812200c",
+    "research\\option_surface_20261104\\fold_2023\\matched_core\\frozen_selection.json": "dafc223708fd288e627a5ca2fe10478202eae360a19f96a688efff01e9f77564",
+    "research\\option_surface_20261104\\fold_2023\\matched_core\\positions.npz": "e305569f1a8c1695d8e968249f4381a5a223b652a1a56e929824e46a76f6ec7d",
+    "research\\option_surface_20261104\\fold_2023\\matched_core\\predictions.csv": "d8a8fd7fe8d78b63b8c35a156edf0dfd7f2b25338368e5383697ce7ea99d7af4",
+    "research\\option_surface_20261104\\fold_2023\\matched_core\\results.json": "a5b7d094d9762a1639362d16c2ea3fab51d421f7da19d3c91d02da3f9452b6a5",
+    "research\\option_surface_20261104\\fold_2023\\matched_core\\stage2.json": "674becb99a38e89ff0494a418a28468463e01cbe0b781e024bd77acd17add1fd",
+    "research\\option_surface_20261104\\fold_2023\\matched_core\\verification.json": "e51b1f21df7d91a6b73a10d87576b0fe750e390541a3af06b3503499a214f7cd",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag1\\complete.json": "370721630efe206030a26304f063a70b81c07616b170d1400bdc4d20d368eb72",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag1\\fit.json": "92dba8a98acf61a78f5b1c2f459c1374a80ed976ba56967be862f7aa2cf4760b",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag1\\frozen_selection.json": "fbca41dbcb280539037f4597e1cc822e46b29fbbe49fb9e96b43784c10cc4b8c",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag1\\positions.npz": "e305569f1a8c1695d8e968249f4381a5a223b652a1a56e929824e46a76f6ec7d",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag1\\predictions.csv": "e3c9e19ec0237608295839eaec67450fd12c4deb96a6a0175bb2fd1c854a25d7",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag1\\results.json": "2855eda50c65204bce39d23987d6090afcae879595f74746352c2afe87715cea",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag1\\stage2.json": "fd388e2ba92ae7fcfcf16dd9b3c7177e5eb7811f3345679f28b25c193daef3cf",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag1\\verification.json": "e51b1f21df7d91a6b73a10d87576b0fe750e390541a3af06b3503499a214f7cd",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag3\\complete.json": "166464753b82d6fd0ea3ce04b33123a36470dc92e0ad8eba2b84aaeb99ba319f",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag3\\fit.json": "6863684875e775ca34f884ec78d89e9310f2e6930389884934e92cbf46878b66",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag3\\frozen_selection.json": "10966673066397eab959a9ddf6a7b5e47fd01c4e4026468d60f852f93f7151df",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag3\\positions.npz": "e305569f1a8c1695d8e968249f4381a5a223b652a1a56e929824e46a76f6ec7d",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag3\\predictions.csv": "2cdad9e118897de66ec800b40f0b7e2c64bafe3c7bcab38868e94c5058903d40",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag3\\results.json": "d94e8cc35fb154b66187e8ba3cb370eceb0aa1ff6aea6e45d468955642b3ed2b",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag3\\stage2.json": "a1000a2ca41a56c04c7af7257c18f7561b06f60399c51cb5b02c57d206f015ec",
+    "research\\option_surface_20261104\\fold_2023\\surface_lag3\\verification.json": "e51b1f21df7d91a6b73a10d87576b0fe750e390541a3af06b3503499a214f7cd",
+    "research\\option_surface_20261104\\fold_2024\\matched_core\\complete.json": "c58740da40134ad4c7a8d3f0872c5aa009ee4199700bda43acc748c3dec4e8a6",
+    "research\\option_surface_20261104\\fold_2024\\matched_core\\fit.json": "db1036d176e3d70141c4518add6e9d558c31f401ceb9e3a6abd6884174555699",
+    "research\\option_surface_20261104\\fold_2024\\matched_core\\frozen_selection.json": "0bd990070bfb919e882e6b2cbc007073e18581a70b8241e0d88dab923e2c08aa",
+    "research\\option_surface_20261104\\fold_2024\\matched_core\\positions.npz": "36cbc12a914973db1e0257cd5b958888fae513e2d821546dca9ca187ea230e69",
+    "research\\option_surface_20261104\\fold_2024\\matched_core\\predictions.csv": "e385ce341c833b5e7485a457cb3ead675690778ae03c8dbe8247ab25f4160577",
+    "research\\option_surface_20261104\\fold_2024\\matched_core\\results.json": "01494a13d7a0e1b93488f40c8b937fe569235401660c7988a6ed21bd80abdce8",
+    "research\\option_surface_20261104\\fold_2024\\matched_core\\stage2.json": "6849a9a55730e10ea9f6ba50fdaaba5bd9264b5b96627abfd3a6e07521cf15c3",
+    "research\\option_surface_20261104\\fold_2024\\matched_core\\verification.json": "e51b1f21df7d91a6b73a10d87576b0fe750e390541a3af06b3503499a214f7cd",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag1\\complete.json": "6f563597fef9c1ca137e5a6e88051506cfa05b905b131449f1be6dc66ae78e38",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag1\\fit.json": "23750667732ea2df03316107584e0a68144d558bd43ee2b995cb38f528963550",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag1\\frozen_selection.json": "1994a9b93a952d61a7e261bdf63bd044f74832c6e2c66aaa0999f533dcfba5e6",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag1\\positions.npz": "36cbc12a914973db1e0257cd5b958888fae513e2d821546dca9ca187ea230e69",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag1\\predictions.csv": "b40323f47c3bb53a6c2b81e3a8c49b2e0a5534bf9563ef0290313ba2f910c76c",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag1\\results.json": "bfbf2ae01f0aebcd9cca1817cb6058fc580f59385011d7f90d8ec5f90faf333f",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag1\\stage2.json": "4fab179a263e18d26c343def5e9e30c55d9f18c51066835ea48d3781050dfdf3",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag1\\verification.json": "e51b1f21df7d91a6b73a10d87576b0fe750e390541a3af06b3503499a214f7cd",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag3\\complete.json": "d292d4d863e6ec5221ef7d3a0195695b08c34734eccb6395b5937b48d60bae2e",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag3\\fit.json": "72e84297cfce08db560510e02c9b75e1c98ca1012949ee67b841010f03457508",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag3\\frozen_selection.json": "d478b9560b68b01cc0b674c258d77a767e2e5518f51b45ffc9f4435081b2e736",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag3\\positions.npz": "36cbc12a914973db1e0257cd5b958888fae513e2d821546dca9ca187ea230e69",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag3\\predictions.csv": "012060415ced2a50983930ea4400e20c192b38c9876fc081ed427a8c1be90fc4",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag3\\results.json": "1416518a61cdf2a8f493bce6d49efe7532f19a1db52307e0576a34fc67f33ed4",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag3\\stage2.json": "ecfdeed037c774428c8bd82ef669c72fb5eee81796dad40d537ada5649edb9d3",
+    "research\\option_surface_20261104\\fold_2024\\surface_lag3\\verification.json": "e51b1f21df7d91a6b73a10d87576b0fe750e390541a3af06b3503499a214f7cd",
+    "research\\option_surface_20261104\\fold_2025\\matched_core\\complete.json": "faed35aa4ef8123d0bf9afbfe1c132ca5a07e1578afc65835966365b044badbc",
+    "research\\option_surface_20261104\\fold_2025\\matched_core\\fit.json": "572297001dc5074d97c340f98a6dda28e92b64c90e74b8f11eea0aa5683f7360",
+    "research\\option_surface_20261104\\fold_2025\\matched_core\\frozen_selection.json": "daa2137121a91b089d18aa02491f4f4a876aa5d3dcf3e30fc16157c98ffe04db",
+    "research\\option_surface_20261104\\fold_2025\\matched_core\\positions.npz": "a09372b6a7481f3fb712207625053ce73abba0b899d8998a67b83396cb2e1684",
+    "research\\option_surface_20261104\\fold_2025\\matched_core\\predictions.csv": "6e6cba61a09e365fa69bdd4af94970813ceff05c77421e3c68e4de5d543045fe",
+    "research\\option_surface_20261104\\fold_2025\\matched_core\\results.json": "15e20330aea1bc8506d954190f20d27867234551208f78559bf97e58efed7cee",
+    "research\\option_surface_20261104\\fold_2025\\matched_core\\stage2.json": "f33e0efa00f54d0cf99fe3ea8b8dafd1ef3f24222349d8bb5b2fb16ae0f819b7",
+    "research\\option_surface_20261104\\fold_2025\\matched_core\\verification.json": "e51b1f21df7d91a6b73a10d87576b0fe750e390541a3af06b3503499a214f7cd",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag1\\complete.json": "c686ecb0e2ebd4ab33acf037a9ac912cf402a0a417ce9bf9f6ab5e87bba6a241",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag1\\fit.json": "85accae077dd1158495353fdc28ddee1bfa6bc2acbf76462eacbd90f105a11b1",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag1\\frozen_selection.json": "69956e4aaa270806cf67fb9244a93d40ff5aa2062efe9262c7154fd69665540c",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag1\\positions.npz": "a09372b6a7481f3fb712207625053ce73abba0b899d8998a67b83396cb2e1684",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag1\\predictions.csv": "48e2f55e827cceeab133299e2c6187e09f1efb3457929649e392ad65ebc2d177",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag1\\results.json": "47b783bb4376d546443f8ad33eb0ab2f19161f619bb465cf2a6a290944b6cb1d",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag1\\stage2.json": "0ffccb49adc984e0be70cc685c898c8c6e60a35803a028ca187ce560a5ab5b5e",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag1\\verification.json": "e51b1f21df7d91a6b73a10d87576b0fe750e390541a3af06b3503499a214f7cd",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag3\\complete.json": "69ee6a9bfa34d1ed9773bdf54ae03951b1599f7d629ae62cf540ebd4f323205b",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag3\\fit.json": "6a8319242cdb04bb005f5c081ddebb5d106284ddf5c4bde5073fc9da59f50aa2",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag3\\frozen_selection.json": "a91f931a23406a2f61e05f895e116bfd39648e045735027e8147dc9fb68f9ff8",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag3\\positions.npz": "a09372b6a7481f3fb712207625053ce73abba0b899d8998a67b83396cb2e1684",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag3\\predictions.csv": "38355742e566461b92ca48098d2cdbf31484075579c6421063a2799d4ae22f60",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag3\\results.json": "ff191eb3a58e44923dab4349b6f650aa17bf3a20c10a758f73bb6d56a68b1bd6",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag3\\stage2.json": "5bc0e9d87a6f0e882a5d3d30212389524405af66ec36b0ef89cf1fde7715f9b7",
+    "research\\option_surface_20261104\\fold_2025\\surface_lag3\\verification.json": "e51b1f21df7d91a6b73a10d87576b0fe750e390541a3af06b3503499a214f7cd",
+    "research\\option_surface_20261104\\native_retention.json": "2315697a613919c18bf37adbb8f8e4a2971f872ff8329e5f73539deec62039c3",
+    "research\\option_surface_20261104\\protocol.json": "e589aecb10ea979bcd6bbded280bcb7aae208eb7aa67d660c09e571ab17f54ed",
+    "research\\option_surface_20261104\\retention_audit.py": "b0c2044215c11b3dc2714575714912df73dff15bb9ecd84b73f4ce3a6f6053cc",
+    "research\\option_surface_20261104\\run.py": "68b28fe1b56ad2543e60692a7893828d43b552af925f3802277f31e9eac88245",
+    "research\\option_surface_20261104\\study_complete.json": "395ddd76475850fc2172c47ac574d73649feee7b4a16c31dcdb4af94b820bb35",
+    "research\\option_surface_20261104\\surface_snapshots.joblib": "10c62bb1afbe03bf4f4827610c03f2d4b44865fea77950f27959173cde023a01",
+    "research\\option_surface_20261104\\surface_snapshots.json": "28656d83c1211fbfea283a1ea614ee02484e897ecb03a0e947ed98561c217f05"
+  },
+  "audit_source_sha256": "ce0b38835a96db2faa78e9d2c5914df62fe59708eaeae29c8ff99a4cd5d1c6fc",
+  "production_promoted": false,
+  "deployment_eligible": false,
+  "test_2026_used": false,
+  "limitations": [
+    "All periods are retrospective development; no untouched future confirmation.",
+    "Checks immutable aggregated option snapshot arithmetic and provenance; does not independently refetch every raw contract row.",
+    "Historical IV publication latency and provider methodology are not independently observed.",
+    "Booster fitting is not repeated; fitted-model replay, declared parameters and exact training memberships/class weights are audited.",
+    "Frozen production feature builder regenerates base candles; labels, events, IV alignment, calibration, policy and metrics have independent audit implementations."
+  ]
+}
