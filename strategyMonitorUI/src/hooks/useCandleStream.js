@@ -9,6 +9,7 @@ export function useCandleStream(mode) {
   const [error, setError] = useState(null);
   const [model, setModel] = useState(null);
   const [replay, setReplay] = useState(null);
+  const [premium, setPremium] = useState(null);
   const [generation, setGeneration] = useState(0);
   const socket = useRef(null), resetStream = useRef(null);
   useEffect(() => {
@@ -17,6 +18,7 @@ export function useCandleStream(mode) {
     const clear = () => {
       queue = []; lastSequence = 0; lastTimestamp = -Infinity;
       setCandles([]); setModel(null); setReplay(null); setError(null);
+      setPremium(null);
       setStatus(previous => ({ ...previous, processed: 0, total: 0 }));
     };
     clear(); setConnected(false);
@@ -53,6 +55,9 @@ export function useCandleStream(mode) {
           queue.push(event);
         }
         else if (event.type === 'ready') { setModel(event.model); setReplay(event); }
+        else if (event.type === 'premium_progress') setPremium({state:'loading',...event});
+        else if (event.type === 'premium_result') setPremium({state:'complete',result:event.result});
+        else if (event.type === 'premium_error') setPremium({state:'error',message:event.message});
         else if (event.type === 'status') { flush(); setStatus(previous => ({ ...previous, ...event })); }
         else if (event.type === 'error') setError(event.message);
       } catch { setError('Invalid market stream message'); }
@@ -71,5 +76,5 @@ export function useCandleStream(mode) {
     if (['reset', 'stop'].includes(command.action)) resetStream.current?.();
     socket.current.send(JSON.stringify(command));
   };
-  return { candles, status, connected, error, model, replay, send, reconnect: () => setGeneration(value => value + 1) };
+  return { candles, status, connected, error, model, replay, premium, send, reconnect: () => setGeneration(value => value + 1) };
 }

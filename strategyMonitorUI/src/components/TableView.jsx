@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import OptionPremiumPopover from './OptionPremiumPopover';
 
-export default function TableView({ candles = [], dailySummaries = [], aiModelMeta, onSelectCandle, selectedTimestamp, compact = false }) {
+export default function TableView({ premiumResult, premiumScenario, candles = [], dailySummaries = [], aiModelMeta, onSelectCandle, selectedTimestamp, compact = false }) {
   // Granularity Mode Toggle: 'CANDLE' (1-min) or 'DAY' (Daily aggregated)
   const [tableGranularity, setTableGranularity] = useState('CANDLE'); // 'CANDLE' or 'DAY'
 
@@ -748,7 +748,7 @@ export default function TableView({ candles = [], dailySummaries = [], aiModelMe
       {/* Option Premium Analysis Popover */}
       {premiumPopoverCandle && (
         <OptionPremiumPopover
-          candle={premiumPopoverCandle}
+          candle={premiumPopoverCandle} premiumResult={premiumResult} premiumScenario={premiumScenario}
           onClose={() => setPremiumPopoverCandle(null)}
         />
       )}

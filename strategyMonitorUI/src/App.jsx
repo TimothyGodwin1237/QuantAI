@@ -6,6 +6,7 @@ import ViewToggle from './components/ViewToggle';
 import TableView from './components/TableView';
 import ChartView from './components/ChartView';
 import PipelineLog from './components/PipelineLog';
+import PremiumSimulation from './components/PremiumSimulation';
 import ErrorBoundary from './components/ErrorBoundary';
 import { fetchHealth, fetchModels } from './services/api';
 import { useCandleStream } from './hooks/useCandleStream';
@@ -13,6 +14,7 @@ import { marketTimestamp } from './services/marketTime';
 
 export default function App() {
   const [mode, setMode] = useState('OFFLINE');
+  const [premiumScenario, setPremiumScenario] = useState('stop_first');
   const [activeView, setActiveView] = useState('CHART');
   const [models, setModels] = useState([]), [modelId, setModelId] = useState('');
   const [modelError, setModelError] = useState(null);
@@ -69,12 +71,14 @@ export default function App() {
         <span className="text-slate-400">{last?.reason?.replaceAll('_', ' ')}</span>
       </div>
       <MetricsCards candles={candles} summary={summary} />
+      {mode === 'OFFLINE' && <PremiumSimulation premium={stream.premium} scenario={premiumScenario} setScenario={setPremiumScenario} status={status} connected={connected}
+        onCalculate={settings => send({action:'premium_simulation',settings})} onSelectCandle={showCandle} />}
       <PipelineLog key={mode} candles={candles} onSelectCandle={showCandle} />
       <ViewToggle activeView={activeView} setActiveView={setActiveView} candleCount={candles.length} onExportCsv={exportCsv} />
       <div className={activeView === 'SPLIT' ? 'grid min-[1400px]:grid-cols-[minmax(0,0.45fr)_minmax(0,0.55fr)] gap-5 items-start' : ''}>
         {activeView !== 'TABLE' && <div className="min-w-0"><ErrorBoundary title="Chart error"><ChartView candles={candles} focus={chartFocus} /></ErrorBoundary></div>}
         <div className={activeView === 'CHART' ? 'hidden' : 'min-w-0'}>
-          <ErrorBoundary title="Table error"><TableView candles={candles} aiModelMeta={model} onSelectCandle={showCandle} selectedTimestamp={chartFocus?.timestamp} compact={activeView === 'SPLIT'} /></ErrorBoundary>
+          <ErrorBoundary title="Table error"><TableView premiumResult={stream.premium?.result} premiumScenario={premiumScenario} candles={candles} aiModelMeta={model} onSelectCandle={showCandle} selectedTimestamp={chartFocus?.timestamp} compact={activeView === 'SPLIT'} /></ErrorBoundary>
         </div>
       </div>
     </main>

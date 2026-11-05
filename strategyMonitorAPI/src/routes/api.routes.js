@@ -13,6 +13,18 @@ router.get('/health', getHealth);
 router.get('/date-bounds', getDateBounds);
 router.get('/historical-candles', getHistoricalCandles);
 router.get('/option-candles', getOptionCandles);
+router.post('/premium-trade', async (req,res) => {
+  try {
+    const {signal,settings}=req.body;
+    if (!signal || !['CALL','PUT'].includes(signal.ai_signal) || !Number.isFinite(Date.parse(signal.timestamp))
+      || !Number.isFinite(Number(signal.close)) || Number(signal.close)<=0) throw new Error('Valid directional signal required');
+    const timestamp=new Date(signal.timestamp).toISOString();
+    const date=new Date(Date.parse(timestamp)+330*60000).toISOString().slice(0,10);
+    const result=await require('../services/premium-simulation').simulate([{timestamp,close:Number(signal.close),ai_signal:signal.ai_signal,
+      as_of:new Date(Date.parse(timestamp)+60000).toISOString()}],{from_date:date,to_date:date},{settings});
+    res.json(result);
+  } catch(error) { res.status(400).json({error:error.message}); }
+});
 router.post('/historical-candles', getHistoricalCandles);
 router.all('/backtest-run', (req, res) => res.status(410).json({ error: 'Use the /ws/replay WebSocket to control pipeline playback.' }));
 router.post('/live/candles', async (req, res) => {

@@ -12,13 +12,16 @@ import {
   Check 
 } from 'lucide-react';
 import OptionPremiumChart from './OptionPremiumChart';
+import TradeProfitLoss from './TradeProfitLoss';
 import { fetchOptionCandles } from '../services/api';
 import { marketTime, marketTimestamp } from '../services/marketTime';
 
 export default function OptionPremiumPopover({
   candle,
+  premiumResult, premiumScenario,
   onClose
 }) {
+  const [activeTab,setActiveTab] = useState('chart');
   const defaultOptionType = candle?.ai_signal === 'PUT' ? 'PUT' : 'CALL';
   const [optionType, setOptionType] = useState(defaultOptionType); // Defaults to PUT if PUT row selected; CALL for CALL/NO_TRADE
   const [selectedOffset, setSelectedOffset] = useState(0); // -2, -1, 0, 1, 2 (0 = ATM)
@@ -208,6 +211,12 @@ export default function OptionPremiumPopover({
         </div>
 
         {/* ===================================================================== */}
+        <div role="tablist" aria-label="Premium dialog views" className="flex gap-2 px-5 py-2 border-b border-slate-800">
+          <button role="tab" aria-selected={activeTab==='chart'} className="px-4 py-2 rounded bg-slate-800" onClick={()=>setActiveTab('chart')}>Premium Chart</button>
+          <button role="tab" aria-selected={activeTab==='pnl'} className="px-4 py-2 rounded bg-slate-800" onClick={()=>setActiveTab('pnl')}>Profit &amp; Loss</button>
+        </div>
+        {activeTab==='pnl' && <div role="tabpanel" aria-label="Profit & Loss" className="flex-1 overflow-auto"><TradeProfitLoss candle={candle} result={premiumResult} scenario={premiumScenario} /></div>}
+        <div className={activeTab==='chart'?'flex flex-col flex-1 min-h-0':'hidden'}>
         {/* 2. CONTEXT STRIP: Selected Index Candle Information */}
         {/* ===================================================================== */}
         <div className="px-5 py-2.5 bg-slate-900/60 border-b border-slate-800 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs shrink-0">
@@ -482,6 +491,7 @@ export default function OptionPremiumPopover({
           </div>
         </div>
 
+        </div>
       </div>
     </div>
   );

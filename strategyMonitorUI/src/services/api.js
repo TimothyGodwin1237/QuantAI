@@ -18,6 +18,9 @@ async function get(path, options = {}) {
 export const fetchHealth = () => get('health');
 export const fetchDateBounds = () => get('date-bounds');
 export const fetchModels = () => get('models');
+export const calculatePremiumTrade = (signal, settings, abortSignal) => get('premium-trade', {
+  method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({signal,settings}), signal:abortSignal
+});
 
 /**
  * Fetch real historical option premium candles from raw_option_candles via API
