@@ -61,6 +61,7 @@ def test_entry_ai_training_cli_and_runtime_work_without_research_or_sibling_pack
     env=dict(os.environ);env.pop('PYTHONPATH',None)
     result=subprocess.run([sys.executable,'-B','-c',
         'import entry_ai.raw_events.workflow; import entry_ai.raw_events.runtime; import entry_ai.raw_events.replay; '
+        'import entry_ai.raw_events.streaming_runtime; '
         'import sys,runpy; assert "db.connection" not in sys.modules; assert "config.settings" not in sys.modules; '
         'assert not any(n == "research" or n.startswith("research.") for n in sys.modules); '
         'sys.argv=["entry_ai.train","--help"]; runpy.run_module("entry_ai.train",run_name="__main__")'],

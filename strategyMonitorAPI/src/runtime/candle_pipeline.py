@@ -16,7 +16,7 @@ from entry_ai.training.classifiers import EntryClassifiers
 from entry_ai.decision.classification_policy import ConfidencePolicy, confidence_decisions
 
 
-from entry_ai.raw_events.runtime import DevelopmentPipeline
+from entry_ai.raw_events.streaming_runtime import DevelopmentPipeline
 
 
 class CandlePipeline:
@@ -190,6 +190,9 @@ def serve():
         try:
             request = json.loads(line)
             if request["method"] == "init":
+                if pipeline is not None and hasattr(pipeline, 'close'):
+                    pipeline.close()
+                pipeline = None
                 directory = Path(request["directory"])
                 manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
                 pipeline_type = DevelopmentPipeline if manifest.get('architecture') == 'raw_event_v2' else CandlePipeline
@@ -203,6 +206,8 @@ def serve():
         except Exception as exc:
             response = {"id": request.get("id") if request else None, "error": str(exc)}
         print(json.dumps(response, allow_nan=False), flush=True)
+    if pipeline is not None and hasattr(pipeline, 'close'):
+        pipeline.close()
 
 
 if __name__ == "__main__":

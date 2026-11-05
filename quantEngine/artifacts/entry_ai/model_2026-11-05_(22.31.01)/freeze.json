@@ -1,10 +1,10 @@
 {
   "status": "frozen",
-  "frozen_at_utc": "2026-11-05T15:25:28.788437+00:00",
+  "frozen_at_utc": "2026-11-05T17:04:45.393652+00:00",
   "development_stop_exclusive": "2026-01-01",
   "hashes": {
     "protocol.json": "57dc82c5580c42e0f397f4c6542593d41aa8735ac3946ce8bf557762e6a7f165",
-    "inputs.json": "6f412f3e9c3f35c4bad85dbcce9a53e02e8c32722762a4e3a32a76ed6c03c0a8",
+    "inputs.json": "ea3fd846382aedc3826c21459e9302a72f276c95d9ef623cab471b698d786f43",
     "options_context.json": "85820235f8f6e0d4ff1ac4d41872a16fffabc304d546c5f6bd631371da107a23",
     "stage1.json": "d0a7c5a016b99225a7db4a724cc22e5d6878c28c217d817ec1931cb76ef07e84",
     "stage2.json": "844786db9a965afe59c720c17dae4870194a23177b9e26235f7e081c2915a43c",

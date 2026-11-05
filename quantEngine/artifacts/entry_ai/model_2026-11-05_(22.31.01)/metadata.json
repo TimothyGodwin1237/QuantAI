@@ -1,6 +1,6 @@
 {
   "architecture": "raw_event_v2",
-  "run_id": "model_2026-11-05_(20.48.58)",
+  "run_id": "model_2026-11-05_(22.31.01)",
   "model_files": {
     "stage1": "stage1.json",
     "stage2": "stage2.json"

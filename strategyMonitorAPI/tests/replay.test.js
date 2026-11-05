@@ -88,10 +88,36 @@ test('paced playback only sends the next candle through inference and pause pres
 });
 
 test('max playback keeps all timestamps in sequence across processing batches', async () => {
-  const { session, events } = fixture({}, 300);
+  const { session, events, pipeline } = fixture({}, 2300);
+  const batches = [];
+  pipeline.processClosedCandles = async rows => { batches.push(rows.length); return rows; };
   await session.start({ speed: 'max' });
   await until(() => session.state === 'complete');
-  assert.deepEqual(events.filter(e => e.type === 'candle').map(e => e.candle.timestamp), Array.from({ length: 300 }, (_, i) => i));
+  assert.deepEqual(batches, [1024, 1024, 252]);
+  assert.deepEqual(events.filter(e => e.type === 'candle').map(e => e.candle.timestamp), Array.from({ length: 2300 }, (_, i) => i));
+});
+
+test('switching max to paced preserves buffered output and does not infer extra candles', async () => {
+  const { session, socket, pipeline, events } = fixture({}, 1100);
+  const sizes = [];
+  pipeline.processClosedCandles = async rows => { sizes.push(rows.length); return rows; };
+  const send = socket.send;
+  socket.send = value => {
+    send(value);
+    if (JSON.parse(value).type === 'candle' && session.position === 1) session.command({ action: 'pause' });
+  };
+  await session.start({ speed: 'max' });
+  await until(() => session.state === 'paused');
+  assert.equal(session.position, 1);
+  assert.equal(session.pending.length, 1023);
+  session.command({ action: 'speed', speed: 50 });
+  session.command({ action: 'play' });
+  await until(() => session.position === 2);
+  session.command({ action: 'pause' });
+  assert.deepEqual(sizes, [1024]);
+  session.stop();
+  assert.equal(session.pending.length, 0);
+  assert.deepEqual(events.filter(e => e.type === 'candle').map(e => e.sequence), [1, 2]);
 });
 
 test('pause and resume during warmup cannot start inference before initialization', async () => {

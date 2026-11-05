@@ -1,6 +1,6 @@
 {
   "architecture": "raw_event_v2",
-  "run_id": "model_2026-11-05_(20.48.58)",
+  "run_id": "model_2026-11-05_(22.31.01)",
   "model_files": {
     "stage1": "stage1.json",
     "stage2": "stage2.json"
@@ -3554,14 +3554,14 @@
   },
   "fit_first_timestamp": "2020-08-03T04:16:00+00:00",
   "fit_last_timestamp": "2024-12-31T09:20:00+00:00",
-  "data_directory": "artifacts\\entry_ai\\model_2026-11-05_(20.48.58)\\inputs",
+  "data_directory": "artifacts\\entry_ai\\model_2026-11-05_(22.31.01)\\inputs",
   "data_manifest_sha256": "a10dc4e4937e0b313e0772a3d0bcda85919936474677cd615b89bc127e939574",
-  "freeze_sha256": "bb702bf954e29c8f96ffc1d61a18e1fce129b7dc87f2e7e18495526592a5e6f7",
-  "verification_sha256": "74dd6b5b443b00591609cf9918df1882c427af6e7e22f8d1e5acb60693ea60f1",
-  "metadata_sha256": "b1191e84d6ad4e9a2f459e364917662382786a0a11f4c14c6b6838f5b527de56",
+  "freeze_sha256": "86bf2a1ab0317f65c5d87d46481479dee79cc6e10756585c7182355a3878a8b1",
+  "verification_sha256": "535656462342d85fbadf3045409e9b0cd010db41fc9c57a8abfe7f7a7c58be3e",
+  "metadata_sha256": "60fe2bd7bb8b8221ce2df061afeffe0a8db337b4551f3079b6c28ca96cb166f2",
   "artifact_hashes": {
     "protocol.json": "57dc82c5580c42e0f397f4c6542593d41aa8735ac3946ce8bf557762e6a7f165",
-    "inputs.json": "6f412f3e9c3f35c4bad85dbcce9a53e02e8c32722762a4e3a32a76ed6c03c0a8",
+    "inputs.json": "ea3fd846382aedc3826c21459e9302a72f276c95d9ef623cab471b698d786f43",
     "options_context.json": "85820235f8f6e0d4ff1ac4d41872a16fffabc304d546c5f6bd631371da107a23",
     "stage1.json": "d0a7c5a016b99225a7db4a724cc22e5d6878c28c217d817ec1931cb76ef07e84",
     "stage2.json": "844786db9a965afe59c720c17dae4870194a23177b9e26235f7e081c2915a43c",

@@ -3,6 +3,7 @@ const { CandlePipeline } = require('./candle-pipeline');
 const { resolveModel } = require('./signals.service');
 const repository = require('./candles.repository');
 const SPEEDS = [1, 5, 10, 50, 'max'];
+const MAX_INFERENCE_BATCH = 1024;
 function speedDelay(speed) {
   if (!SPEEDS.includes(speed)) throw new Error('Speed must be 1, 5, 10, 50, or max');
   return speed === 'max' ? 0 : 60000 / speed;
@@ -81,8 +82,9 @@ class ReplaySession {
     try {
       if (!this.pending.length && this.position < this.rows.length) {
         // At paced speeds, only the next minute enters inference. Max speed uses
-        // small causal batches, preserving per-candle ordering and cooldown state.
-        const size = this.speed === 'max' ? 128 : 1;
+        // bounded causal batches, preserving per-candle ordering and cooldown state.
+        // Delivery remains 128 frames per pump so pause/backpressure stay responsive.
+        const size = this.speed === 'max' ? MAX_INFERENCE_BATCH : 1;
         const batch = this.rows.slice(this.position, this.position + size);
         const processed = await this.pipeline.processClosedCandles(batch);
         if (epoch !== this.epoch) return;

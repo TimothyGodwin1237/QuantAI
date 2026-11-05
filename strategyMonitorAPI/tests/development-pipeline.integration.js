@@ -77,12 +77,15 @@ async function main() {
       ws.on('error', error => { clearTimeout(timer); reject(error); });
     });
     await once(ws, 'open');
+    const replayStarted = Date.now();
     ws.send(JSON.stringify({ action: 'play', model_id: model.id, from_date: day, to_date: day, speed: 'max' }));
     await completion;
     assert.equal(received.length, rows.length);
     const receipt = { verification_passed: true, day, model_id: model.id, batch: stats, websocket: compare(received),
-      prefix_and_single_candle_parity: true, invalid_development_replay_dates_rejected: true };
-    fs.writeFileSync(path.join(model.directory, `runtime_verification_${day}.json`), JSON.stringify(receipt, null, 2));
+      prefix_and_single_candle_parity: true, invalid_development_replay_dates_rejected: true,
+      websocket_elapsed_seconds: (Date.now() - replayStarted) / 1000 };
+    const receiptPath = process.env.DEVELOPMENT_RECEIPT_PATH || path.join(model.directory, `runtime_verification_${day}.json`);
+    fs.writeFileSync(receiptPath, JSON.stringify(receipt, null, 2), { flag: process.env.DEVELOPMENT_RECEIPT_PATH ? 'wx' : 'w' });
     console.log(JSON.stringify(receipt));
   } finally { ws.terminate(); server.shutdown(); }
 }
