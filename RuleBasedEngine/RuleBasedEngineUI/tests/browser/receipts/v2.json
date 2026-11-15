@@ -1,0 +1,1011 @@
+{
+  "run_id": "4c53f159-2a9b-4941-94ce-f8751a94400f",
+  "config_id": "7de15040-0db5-49be-b97c-463c2a9e42e7",
+  "metrics": {
+    "prediction_count": 3000,
+    "call_count": 30,
+    "put_count": 41,
+    "no_trade_count": 2929,
+    "directional_count": 71,
+    "evaluated_count": 71,
+    "unavailable_count": 0,
+    "pending_count": 0,
+    "correct_count": 37,
+    "incorrect_count": 34,
+    "opposite_count": 33,
+    "unchanged_count": 1,
+    "directional_precision": 0.5211267605633803,
+    "call": {
+      "signals": 30,
+      "evaluated": 30,
+      "correct": 16,
+      "incorrect": 14,
+      "precision": 0.5333333333333333,
+      "wilson95": [
+        0.36142299619873297,
+        0.6976761109230025
+      ]
+    },
+    "put": {
+      "signals": 41,
+      "evaluated": 41,
+      "correct": 21,
+      "incorrect": 20,
+      "precision": 0.5121951219512195,
+      "wilson95": [
+        0.3648450865154381,
+        0.6574557044556734
+      ]
+    },
+    "coverage": 0.023666666666666666,
+    "no_trade_rate": 0.9763333333333334,
+    "complete_candle_count": 3000,
+    "average_nifty_movement": 0.31549295774685804,
+    "average_direction_adjusted_movement": 0.2929577464789655,
+    "max_consecutive_correct": 4,
+    "max_consecutive_incorrect": 3,
+    "wilson95": [
+      0.4068599735260268,
+      0.633224760888189
+    ],
+    "observed_sessions": 8,
+    "signals_per_observed_session": 8.875,
+    "accuracy_goal_met_numerically": false,
+    "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers.",
+    "day_block_bootstrap95": [
+      0.4411764705882353,
+      0.6301923851732473
+    ],
+    "bootstrap_seed": 42,
+    "daily": {
+      "2025-07-01": {
+        "prediction_count": 375,
+        "call_count": 6,
+        "put_count": 3,
+        "no_trade_count": 366,
+        "directional_count": 9,
+        "evaluated_count": 9,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 4,
+        "incorrect_count": 5,
+        "opposite_count": 5,
+        "unchanged_count": 0,
+        "directional_precision": 0.4444444444444444,
+        "call": {
+          "signals": 6,
+          "evaluated": 6,
+          "correct": 3,
+          "incorrect": 3,
+          "precision": 0.5,
+          "wilson95": [
+            0.1876163064826506,
+            0.8123836935173494
+          ]
+        },
+        "put": {
+          "signals": 3,
+          "evaluated": 3,
+          "correct": 1,
+          "incorrect": 2,
+          "precision": 0.3333333333333333,
+          "wilson95": [
+            0.06149194472039621,
+            0.7923403991979522
+          ]
+        },
+        "coverage": 0.024,
+        "no_trade_rate": 0.976,
+        "complete_candle_count": 375,
+        "average_nifty_movement": 1.4055555555561214,
+        "average_direction_adjusted_movement": -1.2611111111097368,
+        "max_consecutive_correct": 2,
+        "max_consecutive_incorrect": 2,
+        "wilson95": [
+          0.18877852109766452,
+          0.733348706504507
+        ],
+        "observed_sessions": 1,
+        "signals_per_observed_session": 9,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "2025-07-02": {
+        "prediction_count": 375,
+        "call_count": 1,
+        "put_count": 11,
+        "no_trade_count": 363,
+        "directional_count": 12,
+        "evaluated_count": 12,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 5,
+        "incorrect_count": 7,
+        "opposite_count": 7,
+        "unchanged_count": 0,
+        "directional_precision": 0.4166666666666667,
+        "call": {
+          "signals": 1,
+          "evaluated": 1,
+          "correct": 0,
+          "incorrect": 1,
+          "precision": 0,
+          "wilson95": [
+            0,
+            0.7934506856227626
+          ]
+        },
+        "put": {
+          "signals": 11,
+          "evaluated": 11,
+          "correct": 5,
+          "incorrect": 6,
+          "precision": 0.45454545454545453,
+          "wilson95": [
+            0.21271271622459764,
+            0.719908462590678
+          ]
+        },
+        "coverage": 0.032,
+        "no_trade_rate": 0.968,
+        "complete_candle_count": 375,
+        "average_nifty_movement": -2.1958333333329088,
+        "average_direction_adjusted_movement": 1.8458333333331514,
+        "max_consecutive_correct": 3,
+        "max_consecutive_incorrect": 3,
+        "wilson95": [
+          0.19326031365875665,
+          0.6804886874504503
+        ],
+        "observed_sessions": 1,
+        "signals_per_observed_session": 12,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "2025-07-03": {
+        "prediction_count": 375,
+        "call_count": 4,
+        "put_count": 8,
+        "no_trade_count": 363,
+        "directional_count": 12,
+        "evaluated_count": 12,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 5,
+        "incorrect_count": 7,
+        "opposite_count": 6,
+        "unchanged_count": 1,
+        "directional_precision": 0.4166666666666667,
+        "call": {
+          "signals": 4,
+          "evaluated": 4,
+          "correct": 2,
+          "incorrect": 2,
+          "precision": 0.5,
+          "wilson95": [
+            0.15003898915214947,
+            0.8499610108478506
+          ]
+        },
+        "put": {
+          "signals": 8,
+          "evaluated": 8,
+          "correct": 3,
+          "incorrect": 5,
+          "precision": 0.375,
+          "wilson95": [
+            0.13684428582359742,
+            0.6942576053973727
+          ]
+        },
+        "coverage": 0.032,
+        "no_trade_rate": 0.968,
+        "complete_candle_count": 375,
+        "average_nifty_movement": 2.416666666667576,
+        "average_direction_adjusted_movement": -1.1000000000000607,
+        "max_consecutive_correct": 1,
+        "max_consecutive_incorrect": 2,
+        "wilson95": [
+          0.19326031365875665,
+          0.6804886874504503
+        ],
+        "observed_sessions": 1,
+        "signals_per_observed_session": 12,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "2025-07-04": {
+        "prediction_count": 375,
+        "call_count": 4,
+        "put_count": 2,
+        "no_trade_count": 369,
+        "directional_count": 6,
+        "evaluated_count": 6,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 3,
+        "incorrect_count": 3,
+        "opposite_count": 3,
+        "unchanged_count": 0,
+        "directional_precision": 0.5,
+        "call": {
+          "signals": 4,
+          "evaluated": 4,
+          "correct": 2,
+          "incorrect": 2,
+          "precision": 0.5,
+          "wilson95": [
+            0.15003898915214947,
+            0.8499610108478506
+          ]
+        },
+        "put": {
+          "signals": 2,
+          "evaluated": 2,
+          "correct": 1,
+          "incorrect": 1,
+          "precision": 0.5,
+          "wilson95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ]
+        },
+        "coverage": 0.016,
+        "no_trade_rate": 0.984,
+        "complete_candle_count": 375,
+        "average_nifty_movement": 0.15000000000024252,
+        "average_direction_adjusted_movement": -0.6500000000002425,
+        "max_consecutive_correct": 1,
+        "max_consecutive_incorrect": 2,
+        "wilson95": [
+          0.1876163064826506,
+          0.8123836935173494
+        ],
+        "observed_sessions": 1,
+        "signals_per_observed_session": 6,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "2025-07-07": {
+        "prediction_count": 375,
+        "call_count": 7,
+        "put_count": 4,
+        "no_trade_count": 364,
+        "directional_count": 11,
+        "evaluated_count": 11,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 6,
+        "incorrect_count": 5,
+        "opposite_count": 5,
+        "unchanged_count": 0,
+        "directional_precision": 0.5454545454545454,
+        "call": {
+          "signals": 7,
+          "evaluated": 7,
+          "correct": 3,
+          "incorrect": 4,
+          "precision": 0.42857142857142855,
+          "wilson95": [
+            0.15821985525146975,
+            0.7495416354723428
+          ]
+        },
+        "put": {
+          "signals": 4,
+          "evaluated": 4,
+          "correct": 3,
+          "incorrect": 1,
+          "precision": 0.75,
+          "wilson95": [
+            0.30064184258240184,
+            0.9544127391902995
+          ]
+        },
+        "coverage": 0.029333333333333333,
+        "no_trade_rate": 0.9706666666666667,
+        "complete_candle_count": 375,
+        "average_nifty_movement": 1.8590909090909753,
+        "average_direction_adjusted_movement": 0.03181818181838025,
+        "max_consecutive_correct": 2,
+        "max_consecutive_incorrect": 2,
+        "wilson95": [
+          0.280091537409322,
+          0.7872872837754024
+        ],
+        "observed_sessions": 1,
+        "signals_per_observed_session": 11,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "2025-07-08": {
+        "prediction_count": 375,
+        "call_count": 2,
+        "put_count": 5,
+        "no_trade_count": 368,
+        "directional_count": 7,
+        "evaluated_count": 7,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 3,
+        "incorrect_count": 4,
+        "opposite_count": 4,
+        "unchanged_count": 0,
+        "directional_precision": 0.42857142857142855,
+        "call": {
+          "signals": 2,
+          "evaluated": 2,
+          "correct": 1,
+          "incorrect": 1,
+          "precision": 0.5,
+          "wilson95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ]
+        },
+        "put": {
+          "signals": 5,
+          "evaluated": 5,
+          "correct": 2,
+          "incorrect": 3,
+          "precision": 0.4,
+          "wilson95": [
+            0.11762077423264783,
+            0.769275718723987
+          ]
+        },
+        "coverage": 0.018666666666666668,
+        "no_trade_rate": 0.9813333333333333,
+        "complete_candle_count": 375,
+        "average_nifty_movement": 4.392857142857663,
+        "average_direction_adjusted_movement": -4.064285714285818,
+        "max_consecutive_correct": 2,
+        "max_consecutive_incorrect": 2,
+        "wilson95": [
+          0.15821985525146975,
+          0.7495416354723428
+        ],
+        "observed_sessions": 1,
+        "signals_per_observed_session": 7,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "2025-07-09": {
+        "prediction_count": 375,
+        "call_count": 6,
+        "put_count": 2,
+        "no_trade_count": 367,
+        "directional_count": 8,
+        "evaluated_count": 8,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 7,
+        "incorrect_count": 1,
+        "opposite_count": 1,
+        "unchanged_count": 0,
+        "directional_precision": 0.875,
+        "call": {
+          "signals": 6,
+          "evaluated": 6,
+          "correct": 5,
+          "incorrect": 1,
+          "precision": 0.8333333333333334,
+          "wilson95": [
+            0.43649717781352987,
+            0.9699466302516935
+          ]
+        },
+        "put": {
+          "signals": 2,
+          "evaluated": 2,
+          "correct": 2,
+          "incorrect": 0,
+          "precision": 1,
+          "wilson95": [
+            0.34238022750665303,
+            1
+          ]
+        },
+        "coverage": 0.021333333333333333,
+        "no_trade_rate": 0.9786666666666667,
+        "complete_candle_count": 375,
+        "average_nifty_movement": -1.731249999999818,
+        "average_direction_adjusted_movement": 3.0062499999994543,
+        "max_consecutive_correct": 4,
+        "max_consecutive_incorrect": 1,
+        "wilson95": [
+          0.5291118177871464,
+          0.9775825085499433
+        ],
+        "observed_sessions": 1,
+        "signals_per_observed_session": 8,
+        "accuracy_goal_met_numerically": true,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "2025-07-10": {
+        "prediction_count": 375,
+        "call_count": 0,
+        "put_count": 6,
+        "no_trade_count": 369,
+        "directional_count": 6,
+        "evaluated_count": 6,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 4,
+        "incorrect_count": 2,
+        "opposite_count": 2,
+        "unchanged_count": 0,
+        "directional_precision": 0.6666666666666666,
+        "call": {
+          "signals": 0,
+          "evaluated": 0,
+          "correct": 0,
+          "incorrect": 0,
+          "precision": null,
+          "wilson95": null
+        },
+        "put": {
+          "signals": 6,
+          "evaluated": 6,
+          "correct": 4,
+          "incorrect": 2,
+          "precision": 0.6666666666666666,
+          "wilson95": [
+            0.299993315138392,
+            0.9032285888942195
+          ]
+        },
+        "coverage": 0.016,
+        "no_trade_rate": 0.984,
+        "complete_candle_count": 375,
+        "average_nifty_movement": -5.191666666666909,
+        "average_direction_adjusted_movement": 5.191666666666909,
+        "max_consecutive_correct": 2,
+        "max_consecutive_incorrect": 1,
+        "wilson95": [
+          0.299993315138392,
+          0.9032285888942195
+        ],
+        "observed_sessions": 1,
+        "signals_per_observed_session": 6,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      }
+    },
+    "monthly": {
+      "2025-07": {
+        "prediction_count": 3000,
+        "call_count": 30,
+        "put_count": 41,
+        "no_trade_count": 2929,
+        "directional_count": 71,
+        "evaluated_count": 71,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 37,
+        "incorrect_count": 34,
+        "opposite_count": 33,
+        "unchanged_count": 1,
+        "directional_precision": 0.5211267605633803,
+        "call": {
+          "signals": 30,
+          "evaluated": 30,
+          "correct": 16,
+          "incorrect": 14,
+          "precision": 0.5333333333333333,
+          "wilson95": [
+            0.36142299619873297,
+            0.6976761109230025
+          ]
+        },
+        "put": {
+          "signals": 41,
+          "evaluated": 41,
+          "correct": 21,
+          "incorrect": 20,
+          "precision": 0.5121951219512195,
+          "wilson95": [
+            0.3648450865154381,
+            0.6574557044556734
+          ]
+        },
+        "coverage": 0.023666666666666666,
+        "no_trade_rate": 0.9763333333333334,
+        "complete_candle_count": 3000,
+        "average_nifty_movement": 0.31549295774685804,
+        "average_direction_adjusted_movement": 0.2929577464789655,
+        "max_consecutive_correct": 4,
+        "max_consecutive_incorrect": 3,
+        "wilson95": [
+          0.4068599735260268,
+          0.633224760888189
+        ],
+        "observed_sessions": 8,
+        "signals_per_observed_session": 8.875,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      }
+    },
+    "trading_hour": {
+      "10": {
+        "prediction_count": 480,
+        "call_count": 7,
+        "put_count": 5,
+        "no_trade_count": 468,
+        "directional_count": 12,
+        "evaluated_count": 12,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 7,
+        "incorrect_count": 5,
+        "opposite_count": 5,
+        "unchanged_count": 0,
+        "directional_precision": 0.5833333333333334,
+        "call": {
+          "signals": 7,
+          "evaluated": 7,
+          "correct": 5,
+          "incorrect": 2,
+          "precision": 0.7142857142857143,
+          "wilson95": [
+            0.35893445183261935,
+            0.9177810759959433
+          ]
+        },
+        "put": {
+          "signals": 5,
+          "evaluated": 5,
+          "correct": 2,
+          "incorrect": 3,
+          "precision": 0.4,
+          "wilson95": [
+            0.11762077423264783,
+            0.769275718723987
+          ]
+        },
+        "coverage": 0.025,
+        "no_trade_rate": 0.975,
+        "complete_candle_count": 480,
+        "average_nifty_movement": 0.8750000000009095,
+        "average_direction_adjusted_movement": 3.0083333333335154,
+        "max_consecutive_correct": 4,
+        "max_consecutive_incorrect": 2,
+        "wilson95": [
+          0.31951131254954973,
+          0.8067396863412435
+        ],
+        "observed_sessions": 8,
+        "signals_per_observed_session": 1.5,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "11": {
+        "prediction_count": 480,
+        "call_count": 5,
+        "put_count": 10,
+        "no_trade_count": 465,
+        "directional_count": 15,
+        "evaluated_count": 15,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 9,
+        "incorrect_count": 6,
+        "opposite_count": 6,
+        "unchanged_count": 0,
+        "directional_precision": 0.6,
+        "call": {
+          "signals": 5,
+          "evaluated": 5,
+          "correct": 3,
+          "incorrect": 2,
+          "precision": 0.6,
+          "wilson95": [
+            0.2307242812760128,
+            0.882379225767352
+          ]
+        },
+        "put": {
+          "signals": 10,
+          "evaluated": 10,
+          "correct": 6,
+          "incorrect": 4,
+          "precision": 0.6,
+          "wilson95": [
+            0.31267376973365824,
+            0.8318196702937638
+          ]
+        },
+        "coverage": 0.03125,
+        "no_trade_rate": 0.96875,
+        "complete_candle_count": 480,
+        "average_nifty_movement": -1.4033333333337699,
+        "average_direction_adjusted_movement": 2.323333333333479,
+        "max_consecutive_correct": 3,
+        "max_consecutive_incorrect": 1,
+        "wilson95": [
+          0.357468301206246,
+          0.8017550385865841
+        ],
+        "observed_sessions": 8,
+        "signals_per_observed_session": 1.875,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "12": {
+        "prediction_count": 480,
+        "call_count": 6,
+        "put_count": 7,
+        "no_trade_count": 467,
+        "directional_count": 13,
+        "evaluated_count": 13,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 7,
+        "incorrect_count": 6,
+        "opposite_count": 5,
+        "unchanged_count": 1,
+        "directional_precision": 0.5384615384615384,
+        "call": {
+          "signals": 6,
+          "evaluated": 6,
+          "correct": 3,
+          "incorrect": 3,
+          "precision": 0.5,
+          "wilson95": [
+            0.1876163064826506,
+            0.8123836935173494
+          ]
+        },
+        "put": {
+          "signals": 7,
+          "evaluated": 7,
+          "correct": 4,
+          "incorrect": 3,
+          "precision": 0.5714285714285714,
+          "wilson95": [
+            0.2504583645276572,
+            0.8417801447485302
+          ]
+        },
+        "coverage": 0.027083333333333334,
+        "no_trade_rate": 0.9729166666666667,
+        "complete_candle_count": 480,
+        "average_nifty_movement": 0.8923076923084199,
+        "average_direction_adjusted_movement": -0.9923076923075244,
+        "max_consecutive_correct": 2,
+        "max_consecutive_incorrect": 2,
+        "wilson95": [
+          0.29143795714506004,
+          0.7679393219046169
+        ],
+        "observed_sessions": 8,
+        "signals_per_observed_session": 1.625,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "13": {
+        "prediction_count": 480,
+        "call_count": 1,
+        "put_count": 3,
+        "no_trade_count": 476,
+        "directional_count": 4,
+        "evaluated_count": 4,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 1,
+        "incorrect_count": 3,
+        "opposite_count": 3,
+        "unchanged_count": 0,
+        "directional_precision": 0.25,
+        "call": {
+          "signals": 1,
+          "evaluated": 1,
+          "correct": 0,
+          "incorrect": 1,
+          "precision": 0,
+          "wilson95": [
+            0,
+            0.7934506856227626
+          ]
+        },
+        "put": {
+          "signals": 3,
+          "evaluated": 3,
+          "correct": 1,
+          "incorrect": 2,
+          "precision": 0.3333333333333333,
+          "wilson95": [
+            0.06149194472039621,
+            0.7923403991979522
+          ]
+        },
+        "coverage": 0.008333333333333333,
+        "no_trade_rate": 0.9916666666666667,
+        "complete_candle_count": 480,
+        "average_nifty_movement": -2.6875,
+        "average_direction_adjusted_movement": 0.9375,
+        "max_consecutive_correct": 1,
+        "max_consecutive_incorrect": 2,
+        "wilson95": [
+          0.04558726080970055,
+          0.6993581574175981
+        ],
+        "observed_sessions": 8,
+        "signals_per_observed_session": 0.5,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "14": {
+        "prediction_count": 480,
+        "call_count": 2,
+        "put_count": 13,
+        "no_trade_count": 465,
+        "directional_count": 15,
+        "evaluated_count": 15,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 7,
+        "incorrect_count": 8,
+        "opposite_count": 8,
+        "unchanged_count": 0,
+        "directional_precision": 0.4666666666666667,
+        "call": {
+          "signals": 2,
+          "evaluated": 2,
+          "correct": 1,
+          "incorrect": 1,
+          "precision": 0.5,
+          "wilson95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ]
+        },
+        "put": {
+          "signals": 13,
+          "evaluated": 13,
+          "correct": 6,
+          "incorrect": 7,
+          "precision": 0.46153846153846156,
+          "wilson95": [
+            0.23206067809538303,
+            0.7085620428549398
+          ]
+        },
+        "coverage": 0.03125,
+        "no_trade_rate": 0.96875,
+        "complete_candle_count": 480,
+        "average_nifty_movement": 3.3466666666672,
+        "average_direction_adjusted_movement": -2.686666666667103,
+        "max_consecutive_correct": 2,
+        "max_consecutive_incorrect": 2,
+        "wilson95": [
+          0.24809535365737387,
+          0.698830199745016
+        ],
+        "observed_sessions": 8,
+        "signals_per_observed_session": 1.875,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "15": {
+        "prediction_count": 248,
+        "call_count": 6,
+        "put_count": 3,
+        "no_trade_count": 239,
+        "directional_count": 9,
+        "evaluated_count": 9,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 4,
+        "incorrect_count": 5,
+        "opposite_count": 5,
+        "unchanged_count": 0,
+        "directional_precision": 0.4444444444444444,
+        "call": {
+          "signals": 6,
+          "evaluated": 6,
+          "correct": 2,
+          "incorrect": 4,
+          "precision": 0.3333333333333333,
+          "wilson95": [
+            0.09677141110578041,
+            0.700006684861608
+          ]
+        },
+        "put": {
+          "signals": 3,
+          "evaluated": 3,
+          "correct": 2,
+          "incorrect": 1,
+          "precision": 0.6666666666666666,
+          "wilson95": [
+            0.2076596008020477,
+            0.9385080552796037
+          ]
+        },
+        "coverage": 0.036290322580645164,
+        "no_trade_rate": 0.9637096774193549,
+        "complete_candle_count": 248,
+        "average_nifty_movement": -2.638888888888889,
+        "average_direction_adjusted_movement": -0.7055555555553938,
+        "max_consecutive_correct": 2,
+        "max_consecutive_incorrect": 2,
+        "wilson95": [
+          0.18877852109766452,
+          0.733348706504507
+        ],
+        "observed_sessions": 8,
+        "signals_per_observed_session": 1.125,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      },
+      "09": {
+        "prediction_count": 352,
+        "call_count": 3,
+        "put_count": 0,
+        "no_trade_count": 349,
+        "directional_count": 3,
+        "evaluated_count": 3,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 2,
+        "incorrect_count": 1,
+        "opposite_count": 1,
+        "unchanged_count": 0,
+        "directional_precision": 0.6666666666666666,
+        "call": {
+          "signals": 3,
+          "evaluated": 3,
+          "correct": 2,
+          "incorrect": 1,
+          "precision": 0.6666666666666666,
+          "wilson95": [
+            0.2076596008020477,
+            0.9385080552796037
+          ]
+        },
+        "put": {
+          "signals": 0,
+          "evaluated": 0,
+          "correct": 0,
+          "incorrect": 0,
+          "precision": null,
+          "wilson95": null
+        },
+        "coverage": 0.008522727272727272,
+        "no_trade_rate": 0.9914772727272727,
+        "complete_candle_count": 352,
+        "average_nifty_movement": 1.883333333335031,
+        "average_direction_adjusted_movement": 1.883333333335031,
+        "max_consecutive_correct": 2,
+        "max_consecutive_incorrect": 1,
+        "wilson95": [
+          0.2076596008020477,
+          0.9385080552796037
+        ],
+        "observed_sessions": 8,
+        "signals_per_observed_session": 0.375,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      }
+    },
+    "timeframe": {
+      "1m": {
+        "prediction_count": 3000,
+        "call_count": 30,
+        "put_count": 41,
+        "no_trade_count": 2929,
+        "directional_count": 71,
+        "evaluated_count": 71,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 37,
+        "incorrect_count": 34,
+        "opposite_count": 33,
+        "unchanged_count": 1,
+        "directional_precision": 0.5211267605633803,
+        "call": {
+          "signals": 30,
+          "evaluated": 30,
+          "correct": 16,
+          "incorrect": 14,
+          "precision": 0.5333333333333333,
+          "wilson95": [
+            0.36142299619873297,
+            0.6976761109230025
+          ]
+        },
+        "put": {
+          "signals": 41,
+          "evaluated": 41,
+          "correct": 21,
+          "incorrect": 20,
+          "precision": 0.5121951219512195,
+          "wilson95": [
+            0.3648450865154381,
+            0.6574557044556734
+          ]
+        },
+        "coverage": 0.023666666666666666,
+        "no_trade_rate": 0.9763333333333334,
+        "complete_candle_count": 3000,
+        "average_nifty_movement": 0.31549295774685804,
+        "average_direction_adjusted_movement": 0.2929577464789655,
+        "max_consecutive_correct": 4,
+        "max_consecutive_incorrect": 3,
+        "wilson95": [
+          0.4068599735260268,
+          0.633224760888189
+        ],
+        "observed_sessions": 8,
+        "signals_per_observed_session": 8.875,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      }
+    },
+    "horizon": {
+      "5": {
+        "prediction_count": 3000,
+        "call_count": 30,
+        "put_count": 41,
+        "no_trade_count": 2929,
+        "directional_count": 71,
+        "evaluated_count": 71,
+        "unavailable_count": 0,
+        "pending_count": 0,
+        "correct_count": 37,
+        "incorrect_count": 34,
+        "opposite_count": 33,
+        "unchanged_count": 1,
+        "directional_precision": 0.5211267605633803,
+        "call": {
+          "signals": 30,
+          "evaluated": 30,
+          "correct": 16,
+          "incorrect": 14,
+          "precision": 0.5333333333333333,
+          "wilson95": [
+            0.36142299619873297,
+            0.6976761109230025
+          ]
+        },
+        "put": {
+          "signals": 41,
+          "evaluated": 41,
+          "correct": 21,
+          "incorrect": 20,
+          "precision": 0.5121951219512195,
+          "wilson95": [
+            0.3648450865154381,
+            0.6574557044556734
+          ]
+        },
+        "coverage": 0.023666666666666666,
+        "no_trade_rate": 0.9763333333333334,
+        "complete_candle_count": 3000,
+        "average_nifty_movement": 0.31549295774685804,
+        "average_direction_adjusted_movement": 0.2929577464789655,
+        "max_consecutive_correct": 4,
+        "max_consecutive_incorrect": 3,
+        "wilson95": [
+          0.4068599735260268,
+          0.633224760888189
+        ],
+        "observed_sessions": 8,
+        "signals_per_observed_session": 8.875,
+        "accuracy_goal_met_numerically": false,
+        "evidence_note": "Directional correctness is not option profitability. Intervals do not adjust for configuration selection. Coverage denominator includes all closed aggregate decisions, including warmup and incomplete markers."
+      }
+    },
+    "data_quality": {
+      "raw_rows": 5250,
+      "retained_rows": 5250,
+      "rejected_rows": 0,
+      "regular_session": "Mon-Fri09:15–15:30IST, explicit Muhurat excluded; holidays represented by absent sessions",
+      "incomplete_buckets": 0
+    },
+    "observation_cutoff": "2025-07-11T00:00:00+05:30",
+    "evaluation_design": "User-selected historical research; not an untouched-test claim.",
+    "signal_price": "Last1-minute close of completed aggregate; target exact1-minute close at as_of+horizon."
+  }
+}

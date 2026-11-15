@@ -1,0 +1,35 @@
+import {test,expect} from '@playwright/test';
+
+test('real database configuration, backtest replay, split selection and live status',async({page,request})=>{
+ await page.goto('/');await expect(page.getByText('FastAPI online · 3006')).toBeVisible();
+ await page.getByRole('button',{name:'Fetch Config',exact:true}).click();
+ await expect(page.getByText('Python cache: Synchronized')).toBeVisible();
+ const coverage=await request.get('/api/health');expect((await coverage.json()).database.rows).toBeGreaterThan(0);
+ const inputs=page.locator('input[type="date"]');await inputs.nth(0).fill('2025-07-02');await inputs.nth(1).fill('2025-07-02');
+ await page.getByLabel('Playback speed').selectOption('max');
+ await page.getByRole('button',{name:'Run Backtest',exact:true}).click();
+ await expect(page.locator('.status').first()).toHaveText('complete',{timeout:60000});
+ await expect(page.getByText('Directional precision',{exact:true})).toBeVisible();
+ await page.getByLabel('Playback speed').selectOption('1');
+ await page.getByRole('button',{name:'Play',exact:true}).click();
+ await expect(page.locator('.status').first()).toHaveText('playing');
+ await page.getByRole('button',{name:'Pause',exact:true}).click();
+ await expect(page.locator('.status').first()).toHaveText('paused');
+ await page.getByLabel('Playback speed').selectOption('max');
+ await page.getByRole('button',{name:'Play',exact:true}).click();
+ await expect(page.locator('.status').first()).toHaveText('complete',{timeout:20000});
+ await page.getByLabel('Signal filter').selectOption('signals');
+ const signals=page.locator('.ledger tbody tr');expect(await signals.count()).toBeGreaterThan(0);
+ await expect(page.locator('.ledger tbody button.signal.no-trade')).toHaveCount(0);
+ const row=page.locator('.ledger tbody tr').first();await row.click();
+ await expect(page.getByRole('button',{name:'Split View',exact:true})).toHaveClass(/chosen/);
+ await expect(row).toHaveClass(/selected/);
+ await page.getByRole('button',{name:'Chart View',exact:true}).click();await page.getByRole('button',{name:'Table View',exact:true}).click();
+ await expect(page.locator('.ledger tbody tr.selected')).toHaveCount(1);
+ await page.getByRole('button',{name:'Split View',exact:true}).click();
+ await page.screenshot({path:'tests/browser/dashboard.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.getByRole('button',{name:'Live monitor',exact:true}).click();
+ await expect(page.getByText('No recent source candle.',{exact:false})).toBeVisible({timeout:10000});
+});

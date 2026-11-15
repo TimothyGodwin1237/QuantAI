@@ -1,0 +1,56 @@
+import {test,expect} from '@playwright/test';
+
+test('2026 real option dialog, editable risk, overall calculation and charge breakdown',async({page})=>{
+ test.setTimeout(120000);
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/');await expect(page.getByText('FastAPI online · 3006')).toBeVisible();
+ const dates=page.locator('input[type="date"]');await dates.nth(0).fill('2026-07-01');await dates.nth(1).fill('2026-07-10');
+ await page.getByLabel('Playback speed').selectOption('max');await page.getByRole('button',{name:'Run Backtest',exact:true}).click();
+ await expect(page.locator('.status').first()).toHaveText('complete',{timeout:60000});
+ await expect(page.locator('.price-chart canvas').first()).toBeVisible();
+ await page.getByRole('button',{name:'Calculate premium results',exact:true}).click();
+ await expect(page.locator('.premium-results')).toBeVisible({timeout:60000});
+ await expect(page.getByText('Ending balance:',{exact:false})).toBeVisible();
+ const ledger=page.locator('.premium-ledger tbody tr');expect(await ledger.count()).toBeGreaterThan(0);
+ await ledger.first().getByRole('button').click();
+ const dialog=page.getByRole('dialog');await expect(dialog).toBeVisible();
+ await expect(dialog.locator('.option-chart canvas').first()).toBeVisible({timeout:20000});
+ await expect(dialog.getByRole('button',{name:'All sessions',exact:true})).toBeVisible();
+ await dialog.getByRole('button',{name:'Focus signal',exact:true}).click();
+ await dialog.getByRole('button',{name:'All sessions',exact:true}).click();
+ const initialCalculation=page.waitForRequest(r=>r.url().endsWith('/api/premium-trade')&&r.method()==='POST');
+ await dialog.getByRole('tab',{name:'Profit & Loss',exact:true}).click();
+ const initial=await initialCalculation;expect(initial.postDataJSON()).toMatchObject({strike:expect.any(Number),option_type:expect.stringMatching(/CALL|PUT/),expiry_date:expect.any(String)});await expect(dialog.getByTestId('trade-pnl')).toBeVisible();
+ const charges=dialog.locator('.trade-charges');await expect(charges).not.toHaveAttribute('open','');
+ await expect(dialog.getByText('Brokerage',{exact:true})).not.toBeVisible();
+ const net=dialog.getByTestId('net-pnl-value');const negative=(await net.textContent())!.includes('-');
+ await expect(net).toHaveCSS('color',negative?'rgb(251, 113, 133)':'rgb(52, 211, 153)');
+ await charges.locator('summary').click();await expect(dialog.getByText('Brokerage',{exact:true})).toBeVisible();await expect(dialog.getByRole('heading',{name:/65 units/})).toBeVisible();
+ await dialog.getByRole('button',{name:'% Percentage',exact:true}).click();await dialog.getByLabel('Take profit').fill('12');await dialog.getByLabel('Stop loss').fill('6');
+ await dialog.getByRole('button',{name:'Recalculate this trade',exact:true}).click();
+ await expect(dialog.getByText('Isolated scenario starts at ₹50,000.',{exact:false})).toBeVisible({timeout:20000});
+ await expect(dialog.getByTestId('trade-pnl')).toBeVisible();
+ await dialog.getByRole('tab',{name:'Premium Chart',exact:true}).click();
+ await dialog.locator('.contract-controls .mode-switch').getByRole('button',{name:'PUT',exact:true}).click();
+ const selectedStrike=Number(await dialog.getByRole('button',{name:/OTM \+1/}).locator('b').textContent());
+ const quotesLoaded=page.waitForResponse(r=>r.url().includes('/api/option-candles?')&&r.url().includes('strike='+selectedStrike)&&r.status()===200);
+ await dialog.getByRole('button',{name:/OTM \+1/}).click();await quotesLoaded;
+ await expect(dialog.getByRole('status')).toHaveCount(0);
+ const selectedCalculation=page.waitForRequest(r=>r.url().endsWith('/api/premium-trade')&&r.method()==='POST');
+ await dialog.getByRole('tab',{name:'Profit & Loss',exact:true}).click();
+ expect((await selectedCalculation).postDataJSON()).toMatchObject({option_type:'PUT',strike:selectedStrike});
+ await expect(dialog.getByText(`Selected contract: NIFTY ${selectedStrike} PUT`,{exact:false})).toBeVisible();
+ await expect(dialog.getByRole('button',{name:'Recalculate this trade',exact:true})).toBeEnabled();
+ await dialog.locator('.dialog-content').evaluate(el=>el.scrollTop=0);
+ await page.screenshot({path:'tests/browser/premium-dialog-desktop.png'});
+ await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth);
+ await page.screenshot({path:'tests/browser/premium-dialog.png'});
+ await dialog.getByRole('button',{name:'Close option dialog'}).click();
+ await page.setViewportSize({width:1440,height:1100});
+ await page.getByText('Overall charges breakdown',{exact:true}).click();await expect(page.locator('.premium-panel').getByText('Brokerage',{exact:true})).toBeVisible();
+ await page.getByLabel('Signal filter').selectOption('CALL');const badge=page.locator('.ledger tbody tr button.signal').first();await badge.click();
+ await expect(page.getByRole('dialog')).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.screenshot({path:'tests/browser/premium-dashboard.png',fullPage:true});expect(errors).toEqual([]);
+
+
+});

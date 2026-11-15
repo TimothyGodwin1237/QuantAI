@@ -1,0 +1,5 @@
+# Optional independent indicator-reference tests; not a runtime dependency.
+-r requirements.txt
+pytest>=8,<10
+httpx>=0.28,<1
+TA-Lib==0.6.8
