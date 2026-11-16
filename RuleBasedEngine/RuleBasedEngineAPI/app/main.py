@@ -18,6 +18,7 @@ from .services import Jobs,Live
 from .storage import Store
 from .options import Options
 from .premium import TradeRequest,replay_signals,simulate
+from .signal_api import SignalRequest, evaluate
 
 log=logging.getLogger(__name__)
 
@@ -71,6 +72,17 @@ def create_app(engine=None,market=None,initialize=True,live_enabled=True,cache_p
 
     @app.get('/api/configs',response_model=list[ConfigView])
     def configs(request:Request):return request.app.state.store.list_configs()
+
+    @app.post('/api/signals/evaluate')
+    def external_signal(data:SignalRequest,request:Request):
+        return evaluate(data,request.app.state.store,request.app.state.market)
+
+    @app.get('/api/signals/config')
+    def signal_config(request:Request):
+        from .engine import warmup_sessions
+        from .schemas import Rules
+        saved=request.app.state.store.get_config(active=True)
+        return {**saved,'warmup_sessions':warmup_sessions(Rules.model_validate(saved['parameters']))}
 
     @app.get('/api/configs/active',response_model=ConfigView)
     def active(request:Request):return request.app.state.store.get_config(active=True)
